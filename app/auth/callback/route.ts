@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { failureNotice } from "@/lib/callback";
 import { getSiteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
@@ -32,8 +33,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Der Link wurde z. B. in einem anderen Browser geöffnet oder ist abgelaufen.
+  // Der Link ist abgelaufen, schon benutzt oder wurde in einem anderen Browser geöffnet.
   const target = new URL("/login", siteUrl);
-  target.searchParams.set("hinweis", next === "/passwort-neu" ? "link-ungueltig" : "bestaetigt");
+  target.searchParams.set("hinweis", failureNotice({ viaTokenHash: !code && Boolean(tokenHash), type, next }));
   return NextResponse.redirect(target);
 }
