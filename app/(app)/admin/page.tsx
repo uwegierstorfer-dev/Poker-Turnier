@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { Badge, Card, CardBody, PageHeader } from "@/components/ui";
+import { requireAdmin } from "@/lib/auth";
+import { getDictionary } from "@/lib/i18n";
+
+export default async function AdminPage() {
+  const [{ supabase }, t] = await Promise.all([requireAdmin(), getDictionary()]);
+  const { count: pending } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
+  const tiles = [
+    { href: "/admin/nutzer", title: t.admin.users, text: t.admin.usersSubtitle, badge: pending ? `${pending} ${t.admin.pending}` : null },
+    { href: "/admin/einstellungen", title: t.admin.settings, text: t.admin.settingsSubtitle, badge: null },
+    { href: "/admin/protokoll", title: t.admin.log, text: t.admin.logSubtitle, badge: null },
+  ];
+  return (
+    <div>
+      <PageHeader title={t.admin.title} description={t.admin.subtitle} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {tiles.map((tile) => (
+          <Link key={tile.href} href={tile.href} className="group">
+            <Card className="rail h-full transition-colors group-hover:border-primary/60">
+              <CardBody>
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-semibold">{tile.title}</h2>
+                  {tile.badge ? <Badge tone="warning">{tile.badge}</Badge> : null}
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">{tile.text}</p>
+              </CardBody>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

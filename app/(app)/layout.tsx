@@ -1,0 +1,76 @@
+import Link from "next/link";
+import { logout } from "@/app/(auth)/actions";
+import { BottomNav, TopNav, type NavItem } from "@/components/app-nav";
+import { LocaleSwitch } from "@/components/locale-switch";
+import { Logo, Suits } from "@/components/logo";
+import { displayName, requireMember } from "@/lib/auth";
+import { getDictionary, getLocale } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const [{ profile, isAdmin }, settings, t, locale] = await Promise.all([
+    requireMember(),
+    getAppSettings(),
+    getDictionary(),
+    getLocale(),
+  ]);
+
+  const items: NavItem[] = [
+    { href: "/", label: t.nav.home, icon: "♠" },
+    { href: "/spieltage", label: t.nav.gameDays, icon: "🂡" },
+    { href: "/ranglisten", label: t.nav.rankings, icon: "🏆" },
+    { href: "/auswertungen", label: t.nav.stats, icon: "📊" },
+    { href: "/timer", label: t.nav.timer, icon: "⏱" },
+  ];
+  const mobile: NavItem[] = [
+    ...items.filter((i) => i.href !== "/auswertungen"),
+    { href: "/profil", label: t.nav.profile, icon: "👤" },
+  ];
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <Link href="/" className="shrink-0">
+            <Logo name={settings.club_name} />
+          </Link>
+          <TopNav items={isAdmin ? [...items, { href: "/admin", label: t.nav.admin, icon: "⚙" }] : items} />
+          <div className="ml-auto flex items-center gap-2">
+            {isAdmin ? (
+              <Link href="/admin" className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground md:hidden">
+                ⚙ {t.nav.admin}
+              </Link>
+            ) : null}
+            <LocaleSwitch locale={locale} className="hidden sm:inline-flex" />
+            <Link
+              href="/profil"
+              className="hidden max-w-40 truncate rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground md:block"
+            >
+              {displayName(profile)}
+            </Link>
+            <form action={logout} className="hidden md:block">
+              <button type="submit" className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+                {t.nav.logout}
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-12">{children}</main>
+      <footer className="hidden border-t border-border py-4 text-xs text-muted-foreground md:block">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4">
+          <Suits />
+          <div className="flex gap-4">
+            <Link href="/impressum" className="hover:text-foreground">
+              {t.nav.imprint}
+            </Link>
+            <Link href="/datenschutz" className="hover:text-foreground">
+              {t.nav.privacy}
+            </Link>
+          </div>
+        </div>
+      </footer>
+      <BottomNav items={mobile} />
+    </div>
+  );
+}

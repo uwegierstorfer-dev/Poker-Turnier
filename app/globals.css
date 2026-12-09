@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Pokertisch-Design: dunkler Filz, Gold-Akzente, Kartenrot. Immer dunkel. */
+:root {
+  --background: #07110c;
+  --foreground: #ecf3ee;
+  --card: #0f1d16;
+  --card-raised: #13251c;
+  --muted: #18291f;
+  --muted-foreground: #9db3a6;
+  --border: #23402f;
+  --primary: #d6b25e;
+  --primary-foreground: #1b1406;
+  --felt: #0d3b24;
+  --felt-light: #145a35;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f05252;
+  --suit-red: #e5484d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-raised: var(--card-raised);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-felt: var(--felt);
+  --color-felt-light: var(--felt-light);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-suit-red: var(--suit-red);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -10%, color-mix(in srgb, var(--felt-light) 55%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 110%, color-mix(in srgb, var(--felt) 60%, transparent), transparent 70%),
+    var(--background);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Feine Filzstruktur */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+  z-index: 0;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Goldene Kante wie an einem Pokertisch */
+.rail {
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px -12px rgba(0, 0, 0, 0.7);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(180deg, #f3dc9b 0%, #d6b25e 55%, #a9842f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Platz für die untere Navigation auf dem Handy inkl. Home-Indikator */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}
