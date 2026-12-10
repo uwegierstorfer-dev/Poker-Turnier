@@ -6,7 +6,10 @@ import { formatDate } from "@/lib/format";
 import { dayTitle, shortTime } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { getCurrentCycle } from "@/lib/standings";
+import { finalSelection } from "@/lib/final";
+import { FINAL_SIZE } from "@/lib/tournament";
 import { createFinal, setMyRegistration } from "./actions";
+import { TiePicker } from "./tie-picker";
 import { CreateGameDayForm } from "./forms";
 
 export default async function GameDaysPage() {
@@ -33,6 +36,8 @@ export default async function GameDaysPage() {
   ]);
   const closedRegular = (recent ?? []).filter((d) => d.kind === "regular").length;
   const hasFinal = (recent ?? []).some((d) => d.kind === "final") || (open ?? []).some((d) => d.kind === "final" && d.cycle_id === cycle?.id);
+  const finalDue = isAdmin && cycle && cycle.status === "running" && closedRegular >= 12 && !hasFinal;
+  const finalSel = finalDue && cycle ? await finalSelection(cycle.id, new Set(), FINAL_SIZE) : null;
   const needsCycle = !cycle || cycle.status !== "running" || closedRegular + (open ?? []).filter((d) => d.kind === "regular" && d.cycle_id === cycle.id).length >= 12;
 
   return (
@@ -106,12 +111,13 @@ export default async function GameDaysPage() {
               <CreateGameDayForm t={t} needsCycle={needsCycle} />
             </CardBody>
           </Card>
-          {cycle && cycle.status === "running" && closedRegular >= 12 && !hasFinal ? (
+          {finalDue && cycle ? (
             <Card className="rail">
               <CardHeader title={t.gameDays.finalCard} description={t.gameDays.finalHint} />
               <CardBody>
                 <form action={createFinal}>
                   <input type="hidden" name="cycle_id" value={cycle.id} />
+                  {finalSel ? <TiePicker t={t} tied={finalSel.tied} slots={finalSel.slots} /> : null}
                   <SubmitButton pendingText={t.common.saving}>{t.gameDays.createFinal}</SubmitButton>
                 </form>
               </CardBody>

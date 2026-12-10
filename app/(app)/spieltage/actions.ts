@@ -8,6 +8,7 @@ import { requireAdmin, requireMember } from "@/lib/auth";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { pointsFor } from "@/lib/points";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { finalSelection } from "@/lib/final";
 import { ensureTimer, timerAutomation } from "@/lib/timers-server";
 import { activeEntries, computePlaces, drawSeats, FINAL_SIZE, lateSeat, MAX_REBUYS } from "@/lib/tournament";
 
@@ -160,22 +161,36 @@ export async function createFinal(formData: FormData) {
   const admin = createAdminClient();
   const { data: existing } = await admin.from("game_days").select("id").eq("cycle_id", cycleId).eq("kind", "final").maybeSingle();
   if (existing) redirect(`/spieltage/${existing.id}`);
-  const { data: standings } = await admin.rpc("standings", { p_cycle_id: cycleId });
+  const sel = await finalSelection(cycleId, new Set(), FINAL_SIZE);
+  const picks = pickedFromTie(formData, sel.tied, sel.slots);
+  if (!picks) return;
+  const chosen = new Set([...sel.fixed, ...picks].map((p) => p.player_id));
+  const top = sel.ordered.filter((o) => chosen.has(o.player_id));
   const { data: day, error } = await admin
     .from("game_days")
     .insert({ cycle_id: cycleId, number: FINAL_NUMBER, kind: "final", status: "planned", starts_at: "20:00", buy_in: 0, final_fee: 0, rebuy_fee: 0, wildcard_fee: 0 })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
-  const top = (standings ?? []).filter((s) => s.points > 0).slice(0, FINAL_SIZE);
   if (top.length) {
     await admin
       .from("registrations")
       .insert(top.map((s, i) => ({ game_day_id: day.id, player_id: s.player_id, status: "invited" as const, rank: i + 1 })));
   }
-  await logAudit(ctx.user.id, "final.create", "game_day", day.id, { invited: top.map((s) => s.nickname) });
+  await logAudit(ctx.user.id, "final.create", "game_day", day.id, {
+    invited: top.map((s) => s.nickname),
+    ...(sel.tied.length ? { lot: sel.tied.map((s) => s.nickname), drawn: picks.map((p) => p.nickname) } : {}),
+  });
   refresh();
   redirect(`/spieltage/${day.id}`);
+}
+
+/** Per Los gewählte Spieler aus dem Formular; null, wenn die Auswahl nicht genau passt. */
+function pickedFromTie<T extends { player_id: string }>(formData: FormData, tied: T[], slots: number): T[] | null {
+  if (!slots) return [];
+  const ids = new Set(formData.getAll("pick").map(String));
+  const picks = tied.filter((t) => ids.has(t.player_id));
+  return picks.length === slots && ids.size === slots ? picks : null;
 }
 
 /** Nächsten Spieler der Zyklus-Rangliste als Nachrücker einladen. */
@@ -185,17 +200,19 @@ export async function inviteNext(formData: FormData) {
   const day = await loadDay(dayId);
   if (!day || day.kind !== "final" || day.status === "closed") return;
   const admin = createAdminClient();
-  const [{ data: standings }, { data: regs }] = await Promise.all([
-    admin.rpc("standings", { p_cycle_id: day.cycle_id }),
-    admin.from("registrations").select("player_id").eq("game_day_id", dayId),
-  ]);
+  const { data: regs } = await admin.from("registrations").select("player_id").eq("game_day_id", dayId);
   const taken = new Set((regs ?? []).map((r) => r.player_id));
-  const ranked = (standings ?? []).filter((s) => s.points > 0);
-  const index = ranked.findIndex((s) => !taken.has(s.player_id));
-  if (index < 0) return;
-  const next = ranked[index];
+  const sel = await finalSelection(day.cycle_id, taken, 1);
+  const picks = pickedFromTie(formData, sel.tied, sel.slots);
+  const next = sel.fixed[0] ?? picks?.[0];
+  if (!next) return;
+  const index = sel.ordered.indexOf(next);
   await admin.from("registrations").insert({ game_day_id: dayId, player_id: next.player_id, status: "invited", rank: index + 1 });
-  await logAudit(ctx.user.id, "final.invite", "game_day", dayId, { player: next.nickname, rank: index + 1 });
+  await logAudit(ctx.user.id, "final.invite", "game_day", dayId, {
+    player: next.nickname,
+    rank: index + 1,
+    ...(sel.tied.length ? { lot: sel.tied.map((s) => s.nickname) } : {}),
+  });
   refresh(dayId);
 }
 

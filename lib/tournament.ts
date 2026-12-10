@@ -105,3 +105,54 @@ export function gameDayCash(fees: Fees, entries: readonly CashEntry[]) {
   const finalPot = paid * fees.final_fee;
   return { paid, rebuys, wildcard, prize, finalPot, income: prize + finalPot, payouts: splitPrize(prize, PAYOUT_GAME_DAY) };
 }
+
+/** Platzierungen vergleichen: bessere beste Platzierung gewinnt, dann die zweitbeste usw.; mehr Platzierungen schlagen weniger. */
+export function comparePlaces(a: readonly number[], b: readonly number[]): number {
+  const sa = [...a].sort((x, y) => x - y);
+  const sb = [...b].sort((x, y) => x - y);
+  for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
+    if (sa[i] === undefined) return 1;
+    if (sb[i] === undefined) return -1;
+    if (sa[i] !== sb[i]) return sa[i] - sb[i];
+  }
+  return 0;
+}
+
+type FinalCandidate = { player_id: string; nickname: string; points: number; final_tables: number };
+
+/**
+ * Reihenfolge für die Finale-Einladung: Punkte, dann Final Tables, bei weiterem Gleichstand
+ * die übrigen Platzierungen des Zyklus (comparePlaces), zuletzt alphabetisch.
+ */
+export function finalOrder<T extends FinalCandidate>(standings: readonly T[], places: ReadonlyMap<string, readonly number[]>): T[] {
+  return standings
+    .filter((s) => s.points > 0)
+    .sort(
+      (a, b) =>
+        b.points - a.points ||
+        b.final_tables - a.final_tables ||
+        comparePlaces(places.get(a.player_id) ?? [], places.get(b.player_id) ?? []) ||
+        a.nickname.localeCompare(b.nickname, "de"),
+    );
+}
+
+/**
+ * Auswahl der ersten n nach finalOrder. Liegt an der Grenze ein Gleichstand vor, der auch nach den Platzierungen
+ * besteht, entscheidet das Los: fixed sind sicher dabei, aus tied werden slots Spieler vom Admin ausgewählt.
+ */
+export function cutoffTie<T extends FinalCandidate>(
+  ordered: readonly T[],
+  places: ReadonlyMap<string, readonly number[]>,
+  n: number,
+): { fixed: T[]; tied: T[]; slots: number } {
+  if (ordered.length <= n) return { fixed: [...ordered], tied: [], slots: 0 };
+  const same = (a: T, b: T) =>
+    a.points === b.points &&
+    a.final_tables === b.final_tables &&
+    comparePlaces(places.get(a.player_id) ?? [], places.get(b.player_id) ?? []) === 0;
+  const edge = ordered[n - 1];
+  if (!same(edge, ordered[n])) return { fixed: ordered.slice(0, n), tied: [], slots: 0 };
+  const tied = ordered.filter((o) => same(o, edge));
+  const fixed = ordered.slice(0, n).filter((o) => !tied.includes(o));
+  return { fixed, tied, slots: n - fixed.length };
+}

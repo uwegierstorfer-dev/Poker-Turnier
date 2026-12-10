@@ -82,9 +82,9 @@ export type Database = {
         ];
       };
       players: {
-        Row: { created_at: string; first_name: string | null; id: string; is_active: boolean; last_name: string | null; nickname: string; notes: string | null; updated_at: string };
-        Insert: { created_at?: string; first_name?: string | null; id?: string; is_active?: boolean; last_name?: string | null; nickname: string; notes?: string | null; updated_at?: string };
-        Update: { created_at?: string; first_name?: string | null; id?: string; is_active?: boolean; last_name?: string | null; nickname?: string; notes?: string | null; updated_at?: string };
+        Row: { created_at: string; first_name: string | null; id: string; is_active: boolean; last_name: string | null; nickname: string; notes: string | null; stats_public: boolean; updated_at: string };
+        Insert: { created_at?: string; first_name?: string | null; id?: string; is_active?: boolean; last_name?: string | null; nickname: string; notes?: string | null; stats_public?: boolean; updated_at?: string };
+        Update: { created_at?: string; first_name?: string | null; id?: string; is_active?: boolean; last_name?: string | null; nickname?: string; notes?: string | null; stats_public?: boolean; updated_at?: string };
         Relationships: [];
       };
       profiles: {

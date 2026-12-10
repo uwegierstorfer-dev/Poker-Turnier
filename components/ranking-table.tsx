@@ -1,6 +1,7 @@
 import type { Dictionary } from "@/lib/i18n/types";
 import { fmt } from "@/lib/i18n/types";
 import type { Trend } from "@/lib/ranking";
+import { PlayerLink } from "@/components/player-link";
 import { cn } from "@/lib/utils";
 
 export type RankingRow = {
@@ -74,7 +75,9 @@ export function RankingTable({
                   <TrendMark t={t} dir={r.trend} diff={r.trendDiff} />
                 </td>
               ) : null}
-              <td className="px-3 py-2 font-medium">{r.nickname}</td>
+              <td className="px-3 py-2 font-medium">
+                <PlayerLink id={r.player_id} name={r.nickname} />
+              </td>
               <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.points}</td>
               <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.final_tables}</td>
               <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.wins}</td>

@@ -1,3 +1,4 @@
+import { AdminExport } from "@/components/admin-export";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RankingTable } from "@/components/ranking-table";
@@ -8,7 +9,7 @@ import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 
 export default async function CyclePage({ params }: { params: Promise<{ nummer: string }> }) {
-  const [{ supabase }, t, locale, { nummer }] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
+  const [{ supabase, isAdmin }, t, locale, { nummer }] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();
   const { data: cycle } = await supabase.from("cycles").select("*").eq("number", number).maybeSingle();
@@ -31,9 +32,12 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
         title={fmt(t.rankings.cycle, { label: cycle.label })}
         description={cycle.starts_on ? `${formatDate(cycle.starts_on, locale)} – ${formatDate(cycle.ends_on, locale)}` : undefined}
         action={
-          <ButtonLink href="/archiv" variant="secondary">
-            {t.archive.backToArchive}
-          </ButtonLink>
+          <>
+            {isAdmin ? <AdminExport t={t} href={`/export/rangliste?zyklus=${cycle.number}`} /> : null}
+            <ButtonLink href="/archiv" variant="secondary" className="print:hidden">
+              {t.archive.backToArchive}
+            </ButtonLink>
+          </>
         }
       />
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">

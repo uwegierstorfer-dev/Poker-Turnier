@@ -1,3 +1,4 @@
+import { PlayerLink } from "@/components/player-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -9,7 +10,9 @@ import { dayTitle, finalPot, loadGameDay, shortTime, type RegistrationRow } from
 import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { deleteGameDay, inviteNext, reopenGameDay, setMyRegistration, setRegistrationFor, startLive } from "../actions";
+import { finalSelection } from "@/lib/final";
 import { LiveBoard } from "../board";
+import { TiePicker } from "../tie-picker";
 import { CashCard } from "../cash-card";
 import { EditGameDayForm } from "../forms";
 
@@ -19,6 +22,10 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
   const { day, entries, registrations } = await loadGameDay(id);
   if (!day) notFound();
   const pot = isAdmin && day.cycles ? await finalPot(day.cycles.id) : 0;
+  const nextSel =
+    isAdmin && day.kind === "final" && day.status !== "closed"
+      ? await finalSelection(day.cycle_id, new Set(registrations.map((r) => r.player_id)), 1)
+      : null;
   const mine = profile.player_id ? registrations.find((r) => r.player_id === profile.player_id) : undefined;
   const canRegister = day.status === "planned" && profile.player_id && (day.kind === "regular" || mine);
 
@@ -80,7 +87,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
       ) : null}
 
       {day.status === "planned" ? (
-        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={isAdmin} registrations={registrations} />
+        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={isAdmin} registrations={registrations} nextSel={nextSel} />
       ) : null}
 
       {day.status === "live" ? (
@@ -134,12 +141,14 @@ function Registrations({
   isFinal,
   isAdmin,
   registrations,
+  nextSel,
 }: {
   t: Dictionary;
   dayId: string;
   isFinal: boolean;
   isAdmin: boolean;
   registrations: RegistrationRow[];
+  nextSel: Awaited<ReturnType<typeof finalSelection>> | null;
 }) {
   const groups = [
     { key: "in" as const, title: t.gameDays.in, tone: "success" as const },
@@ -189,9 +198,10 @@ function Registrations({
           </Card>
         );
       })}
-      {isFinal && isAdmin ? (
+      {isFinal && isAdmin && nextSel ? (
         <form action={inviteNext} className="md:col-span-3">
           <input type="hidden" name="id" value={dayId} />
+          <TiePicker t={t} tied={nextSel.tied} slots={nextSel.slots} />
           <SubmitButton variant="secondary" pendingText={t.common.saving}>
             {t.gameDays.inviteNext}
           </SubmitButton>
@@ -205,7 +215,7 @@ async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("results")
-    .select("id, place, points, players(nickname)")
+    .select("id, place, points, player_id, players(nickname)")
     .eq("game_day_id", dayId)
     .order("place", { ascending: true, nullsFirst: false });
   if (!data?.length) return <EmptyState title={t.archive.noResults} />;
@@ -214,7 +224,7 @@ async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
       {data.map((r) => (
         <li key={r.id} className="flex items-center gap-3">
           <span className="w-8 text-right tabular-nums text-muted-foreground">{r.place ? `${r.place}.` : ""}</span>
-          <span className="flex-1">{r.players?.nickname}</span>
+          <PlayerLink id={r.player_id} name={r.players?.nickname ?? "?"} className="flex-1" />
           {r.points ? <span className="font-semibold tabular-nums">{r.points}</span> : null}
         </li>
       ))}

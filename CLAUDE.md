@@ -83,6 +83,16 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
 - Seiten: `/timer` (alle Mitglieder, Steuerung nur Admins), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
   Timer zusätzlich in `/spieltage/[id]/leitung`. Töne per Web Audio erst nach Tipp auf „Ton an“.
 
+## Auswertungen und Profile (Phase 5)
+
+- Rechenregeln in `lib/stats.ts` (Tests), Daten seitenweise über `lib/stats-data.ts` (nur reguläre, abgeschlossene Spieltage).
+  Altdaten haben nur Plätze mit Punkten; `place = null` heißt „dabei, ohne Punkte“ (Head-to-Head: Platz schlägt keinen Platz).
+- `players.stats_public` (Standard true): Spieler schaltet sein Profil unter `/profil` frei oder verborgen (Server-Aktion, Audit).
+  Verborgen: Profil, Head-to-Head und Rekordlisten nur für ihn selbst und Admins; Ranglisten/Archiv/Zyklussieger unverändert.
+- Seiten `/spieler/[id]`, `/auswertungen`, `/auswertungen/duell`. Excel-Export nur Admins (`/export/...`, `lib/excel.ts`,
+  Paket write-excel-file), Druckansicht per `@media print` in `globals.css`.
+- Finale-Einladung: Punkte, Final Tables, weitere Platzierungen (`finalOrder`), Rest-Patt per Los durch den Admin (`cutoffTie`, `lib/final.ts`).
+
 ## Analyse der Excel-Daten
 
 `Data_Input/` (14 Zyklen 2012 bis 2026, Spielanleitung als .docx). Dubletten-Prüfliste: `Analyse/Spielerliste-Dubletten-Pruefung.xlsx`

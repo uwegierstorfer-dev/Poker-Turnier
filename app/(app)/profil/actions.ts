@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { logAudit } from "@/lib/audit";
 import { requireMember } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getDictionary } from "@/lib/i18n";
 
 export type FormState = { error?: string; success?: string };
@@ -30,4 +32,15 @@ export async function updateOwnProfile(_prev: FormState, formData: FormData): Pr
   if (error) return { error: t.common.error };
   revalidatePath("/", "layout");
   return { success: t.common.saved };
+}
+
+/** Eigenes Spielerprofil mit Statistiken für alle freigeben oder verbergen (nur der verknüpfte Spieler). */
+export async function setStatsVisibility(formData: FormData) {
+  const { profile } = await requireMember();
+  if (!profile.player_id) return;
+  const visible = formData.get("visible") === "1";
+  const admin = createAdminClient();
+  await admin.from("players").update({ stats_public: visible }).eq("id", profile.player_id);
+  await logAudit(profile.id, visible ? "player.stats_public" : "player.stats_hidden", "player", profile.player_id, {});
+  revalidatePath("/", "layout");
 }

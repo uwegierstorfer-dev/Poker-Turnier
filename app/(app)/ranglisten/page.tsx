@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminExport } from "@/components/admin-export";
 import { RankingTable } from "@/components/ranking-table";
 import { Tabs } from "@/components/tabs";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
@@ -12,7 +13,7 @@ const TOP_ALL_TIME = 50;
 const TOP_TEN = 10;
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; alle?: string }> }) {
-  const [, t, locale, sp, cycle] = await Promise.all([requireMember(), getDictionary(), getLocale(), searchParams, getCurrentCycle()]);
+  const [{ isAdmin }, t, locale, sp, cycle] = await Promise.all([requireMember(), getDictionary(), getLocale(), searchParams, getCurrentCycle()]);
   const allTime = sp.ansicht === "allzeit";
   const showAll = allTime && sp.alle === "1";
   const { rows, last } = await getStandings(allTime ? null : (cycle?.id ?? null));
@@ -29,7 +30,11 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title={t.rankings.title} description={t.rankings.subtitle} />
+      <PageHeader
+        title={t.rankings.title}
+        description={t.rankings.subtitle}
+        action={isAdmin ? <AdminExport t={t} href={allTime ? "/export/rangliste?ansicht=allzeit" : "/export/rangliste"} /> : null}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           items={[

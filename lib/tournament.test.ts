@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  comparePlaces,
+  cutoffTie,
+  finalOrder,
   computePlaces,
   drawSeats,
   gameDayCash,
@@ -96,5 +99,32 @@ describe("Kasse", () => {
     expect(cash.finalPot).toBe(90);
     expect(cash.income).toBe(550);
     expect(cash.payouts.reduce((s, v) => s + v, 0)).toBe(cash.prize);
+  });
+});
+
+describe("Finale-Einladung bei Gleichstand", () => {
+  const s = (player_id: string, points: number, final_tables: number) => ({ player_id, nickname: player_id, points, final_tables });
+  it("vergleicht weitere Platzierungen des Zyklus", () => {
+    expect(comparePlaces([1, 8], [1, 5])).toBeGreaterThan(0);
+    expect(comparePlaces([1, 5, 12], [1, 5])).toBeLessThan(0);
+    expect(comparePlaces([2, 3], [3, 2])).toBe(0);
+    const places = new Map([
+      ["Anna", [1, 14, 15]],
+      ["Bert", [1, 12]],
+      ["Carl", [3]],
+    ]);
+    const order = finalOrder([s("Carl", 13, 1), s("Anna", 13, 1), s("Bert", 13, 1), s("Dora", 20, 2), s("Ede", 0, 0)], places);
+    expect(order.map((o) => o.player_id)).toEqual(["Dora", "Bert", "Anna", "Carl"]);
+  });
+});
+
+describe("Losentscheid an der Grenze", () => {
+  const s = (player_id: string, points: number, final_tables = 1) => ({ player_id, nickname: player_id, points, final_tables });
+  it("erkennt Gleichstand über die Grenze hinweg", () => {
+    const places = new Map<string, number[]>([["A", [1]], ["B", [1]], ["C", [1]]]);
+    const order = [s("X", 30), s("A", 13), s("B", 13), s("C", 13), s("D", 5)];
+    expect(cutoffTie(order, places, 2)).toEqual({ fixed: [order[0]], tied: [order[1], order[2], order[3]], slots: 1 });
+    expect(cutoffTie(order, places, 4).tied).toEqual([]);
+    expect(cutoffTie(order, places, 10).fixed).toHaveLength(5);
   });
 });

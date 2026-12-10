@@ -91,3 +91,40 @@ body::before {
 .pb-safe {
   padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
 }
+
+/* Druckansicht (Ranglisten, Spieltage): helles Papier, ohne Menüs und Bedienelemente */
+@media print {
+  :root {
+    --background: #fff;
+    --foreground: #111;
+    --card: #fff;
+    --card-raised: #fff;
+    --muted: #f2f2f2;
+    --muted-foreground: #555;
+    --border: #ccc;
+    --primary: #7a5c12;
+  }
+  body {
+    background: #fff !important;
+    color: #111;
+  }
+  header,
+  footer,
+  nav,
+  form,
+  .print\:hidden {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .rail {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}

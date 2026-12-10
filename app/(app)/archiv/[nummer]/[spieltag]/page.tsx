@@ -1,3 +1,5 @@
+import { AdminExport } from "@/components/admin-export";
+import { PlayerLink } from "@/components/player-link";
 import { notFound } from "next/navigation";
 import { Alert, Badge, ButtonLink, Card, CardBody, EmptyState, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
@@ -7,7 +9,7 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export default async function GameDayPage({ params }: { params: Promise<{ nummer: string; spieltag: string }> }) {
-  const [{ supabase }, t, locale, p] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
+  const [{ supabase, isAdmin }, t, locale, p] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
   const cycleNo = Number(p.nummer);
   const dayNo = Number(p.spieltag);
   if (!Number.isInteger(cycleNo) || !Number.isInteger(dayNo)) notFound();
@@ -16,7 +18,7 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
   if (!cycle) notFound();
   const { data: day } = await supabase
     .from("game_days")
-    .select("id, number, kind, played_on, participants, wildcard, results(id, place, points, rebuys, lucky_loser, source, players(nickname))")
+    .select("id, number, kind, played_on, participants, wildcard, results(id, place, points, rebuys, lucky_loser, source, player_id, players(nickname))")
     .eq("cycle_id", cycle.id)
     .eq("number", dayNo)
     .eq("status", "closed")
@@ -42,9 +44,12 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
         title={`${dayTitle(t, day)} · ${cycle.label}`}
         description={meta.join(" · ")}
         action={
-          <ButtonLink href={`/archiv/${cycle.number}`} variant="secondary">
-            {t.archive.backToCycle}
-          </ButtonLink>
+          <>
+            {isAdmin ? <AdminExport t={t} href={`/export/spieltag/${day.id}`} /> : null}
+            <ButtonLink href={`/archiv/${cycle.number}`} variant="secondary" className="print:hidden">
+              {t.archive.backToCycle}
+            </ButtonLink>
+          </>
         }
       />
       {onlyRanking ? <Alert>{t.archive.fromRanking}</Alert> : null}
@@ -70,7 +75,9 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
                       <td className={cn("px-3 py-2 text-right tabular-nums", r.place && r.place <= 3 ? "font-semibold text-primary" : "text-muted-foreground")}>
                         {r.place ? `${r.place}.` : ""}
                       </td>
-                      <td className="px-3 py-2 font-medium">{r.players?.nickname}</td>
+                      <td className="px-3 py-2 font-medium">
+                        <PlayerLink id={r.player_id} name={r.players?.nickname ?? "?"} />
+                      </td>
                       <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.points || ""}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.rebuys || ""}</td>
                       <td className="px-3 py-2">

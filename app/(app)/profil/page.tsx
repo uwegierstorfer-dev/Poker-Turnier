@@ -3,12 +3,14 @@ import { LocaleSwitch } from "@/components/locale-switch";
 import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { SubmitButton } from "@/components/submit-button";
+import { setStatsVisibility } from "./actions";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
   const [{ profile, supabase }, t, locale] = await Promise.all([requireMember(), getDictionary(), getLocale()]);
   const { data: player } = profile.player_id
-    ? await supabase.from("players").select("nickname").eq("id", profile.player_id).maybeSingle()
+    ? await supabase.from("players").select("id, nickname, stats_public").eq("id", profile.player_id).maybeSingle()
     : { data: null };
 
   return (
@@ -28,6 +30,23 @@ export default async function ProfilePage() {
           />
         </CardBody>
       </Card>
+      {player ? (
+        <Card className="rail">
+          <CardHeader title={t.profile.statsTitle} description={player.stats_public ? t.profile.statsPublic : t.profile.statsHidden} />
+          <CardBody className="flex flex-wrap items-center gap-3">
+            <Badge tone={player.stats_public ? "success" : "neutral"}>{player.stats_public ? t.profile.visible : t.profile.hiddenBadge}</Badge>
+            <form action={setStatsVisibility}>
+              <input type="hidden" name="visible" value={player.stats_public ? "0" : "1"} />
+              <SubmitButton variant="secondary" pendingText={t.common.saving}>
+                {player.stats_public ? t.profile.hide : t.profile.show}
+              </SubmitButton>
+            </form>
+            <ButtonLink href={`/spieler/${player.id}`} variant="ghost">
+              {t.profile.openStats} →
+            </ButtonLink>
+          </CardBody>
+        </Card>
+      ) : null}
       <Card className="rail">
         <CardHeader title={t.profile.account} />
         <CardBody className="flex flex-col gap-4 text-sm">
