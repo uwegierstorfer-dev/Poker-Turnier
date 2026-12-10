@@ -8,6 +8,7 @@ import { requireAdmin, requireMember } from "@/lib/auth";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { pointsFor } from "@/lib/points";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureTimer, timerAutomation } from "@/lib/timers-server";
 import { activeEntries, computePlaces, drawSeats, FINAL_SIZE, lateSeat, MAX_REBUYS } from "@/lib/tournament";
 
 export type FormState = { error?: string; success?: string };
@@ -18,6 +19,7 @@ const id = z.uuid();
 
 function refresh(dayId?: string) {
   revalidatePath("/", "layout");
+  revalidatePath("/timer");
   if (dayId) revalidatePath(`/spieltage/${dayId}`);
 }
 
@@ -221,6 +223,7 @@ export async function startLive(formData: FormData) {
       .upsert(regs.map((r) => ({ game_day_id: dayId, player_id: r.player_id })), { onConflict: "game_day_id,player_id", ignoreDuplicates: true });
   }
   await admin.from("game_days").update({ status: "live" }).eq("id", dayId);
+  await ensureTimer(dayId, "main", day.kind === "final" ? "final" : "main");
   await logAudit(ctx.user.id, "gameday.start", "game_day", dayId, { entries: regs?.length ?? 0 });
   refresh(dayId);
   redirect(`/spieltage/${dayId}/leitung`);
@@ -306,6 +309,7 @@ export async function bust(formData: FormData) {
   const next = Math.max(0, ...entries.map((e) => e.out_seq ?? 0)) + 1;
   await found.admin.from("entries").update({ out_seq: next }).eq("id", found.entry.id);
   await logAudit(found.ctx.user.id, "entry.bust", "game_day", found.entry.game_day_id, { player_id: found.entry.player_id, out_seq: next });
+  await timerAutomation(found.entry.game_day_id);
   refresh(found.entry.game_day_id);
 }
 
@@ -321,6 +325,7 @@ export async function undoBust(formData: FormData) {
   const admin = createAdminClient();
   await admin.from("entries").update({ out_seq: null }).eq("id", last.id);
   await logAudit(ctx.user.id, "entry.undo", "game_day", dayId, { player_id: last.player_id, out_seq: last.out_seq });
+  await timerAutomation(dayId);
   refresh(dayId);
 }
 
@@ -343,6 +348,7 @@ export async function setWildcardWinner(formData: FormData) {
     player_id: found.entry.player_id,
     previous_out_seq: found.entry.out_seq,
   });
+  await timerAutomation(found.entry.game_day_id);
   refresh(found.entry.game_day_id);
 }
 

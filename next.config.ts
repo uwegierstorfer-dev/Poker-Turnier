@@ -4,14 +4,20 @@ const isDev = process.env.NODE_ENV === "development";
 
 // CSP ohne Nonces (Next.js-Leitfaden „Without Nonces“): Inline-Skripte von Next.js und next-themes sowie
 // Inline-Styles brauchen 'unsafe-inline'. Alles wird von der eigenen Domain geladen; Supabase spricht
-// bisher nur der Server an (Realtime ab Phase 3 ergänzt connect-src um die Supabase-Adresse).
+// der Browser nur für Timer-Synchronisation (Realtime per WebSocket und Serverzeit), daher in connect-src.
+// headers() wird beim Build ausgewertet; ohne Variable gilt die Adresse des Projekts (nicht geheim).
+const supabaseOrigin = new URL(
+  process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://kkooxekntxoquxtuudjx.supabase.co",
+).origin;
+const supabaseWs = supabaseOrigin.replace(/^http/, "ws");
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWs}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

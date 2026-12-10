@@ -1,4 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { LiveTimer } from "@/components/timer/live-timer";
+import { RealtimeRefresh } from "@/components/timer/realtime-refresh";
+import { TimerControls } from "@/components/timer/timer-controls";
+import { getPublishableKey, getSupabaseUrl } from "@/lib/env";
+import { timerLabels, timerProps } from "@/lib/timer-page";
+import type { TimerRow } from "@/lib/timers-server";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
@@ -28,10 +34,13 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
   const { day, entries } = await loadGameDay(id);
   if (!day) notFound();
   if (day.status !== "live") redirect(`/spieltage/${id}`);
-  const [{ data: players }, pot] = await Promise.all([
+  const [{ data: players }, pot, { data: timers }] = await Promise.all([
     supabase.from("players").select("id, nickname").eq("is_active", true).order("nickname"),
     day.cycles ? finalPot(day.cycles.id) : Promise.resolve(0),
+    supabase.from("timers").select("*").eq("game_day_id", id).order("kind"),
   ]);
+  const realtime = { url: getSupabaseUrl(), anonKey: getPublishableKey() };
+  const labels = timerLabels(t);
 
   const entered = new Set(entries.map((e) => e.player_id));
   const out = entries.filter((e) => e.out_seq != null).sort((a, b) => (b.out_seq ?? 0) - (a.out_seq ?? 0));
@@ -59,6 +68,24 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
           </ButtonLink>
         }
       />
+
+      <RealtimeRefresh dayId={day.id} url={realtime.url} anonKey={realtime.anonKey} />
+      {timers?.length ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {(timers as TimerRow[]).map((tm) => (
+            <LiveTimer
+              key={tm.id}
+              row={timerProps(tm)}
+              url={realtime.url}
+              anonKey={realtime.anonKey}
+              labels={labels}
+              title={tm.kind === "ll" ? t.timer.llTimer : day.kind === "final" ? t.timer.finalTimer : t.timer.mainTimer}
+            >
+              <TimerControls t={t} timer={tm} />
+            </LiveTimer>
+          ))}
+        </div>
+      ) : null}
 
       {hints.map((h) => (
         <Alert key={h} tone="warning">

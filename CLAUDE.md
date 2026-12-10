@@ -70,6 +70,19 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   `/admin/kasse`. Kasse nur für Admins.
 - Browsertest: Testspieler und Test-Spieltage landen in der echten DB, danach wieder löschen (Zyklus-`ends_on` prüfen).
 
+## Timer (Phase 4)
+
+- `timers` (je Spieltag `main` und `ll`, Stufen-Snapshot, `status` idle/running/paused/break, `ends_at` bzw. `remaining_ms`,
+  `fast` = 5-Minuten-Stufen) und `blind_templates` (main, ll, final; Editor `/admin/blinds`). Schreiben nur der Server.
+- Rechenregeln rein in `lib/timer.ts` (Tests): jedes Gerät rechnet Stufe und Restzeit selbst aus dem Grundzustand plus
+  Serverzeit (`public.server_now()`); vor jeder Änderung `normalize`.
+- Sync per Supabase Realtime (`timers`, `entries` in der Publication) in `components/timer/realtime-refresh.tsx`,
+  Browser-Client `lib/supabase/browser.ts` (URL/Key als Props). CSP `connect-src` erlaubt dafür die Supabase-Adresse (`next.config.ts`).
+- Automatik `timerAutomation` (`lib/timers-server.ts`) nach Raus/Rückgängig/Wildcard: 16 übrig → Haupttimer 20 Min. Pause,
+  LL-Timer an Wildcard-Abenden; 8 übrig → Haupttimer angehalten, LL-Timer 5-Minuten-Stufen. Je Abend einmal (`auto_*`-Flags).
+- Seiten: `/timer` (alle Mitglieder, Steuerung nur Admins), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
+  Timer zusätzlich in `/spieltage/[id]/leitung`. Töne per Web Audio erst nach Tipp auf „Ton an“.
+
 ## Analyse der Excel-Daten
 
 `Data_Input/` (14 Zyklen 2012 bis 2026, Spielanleitung als .docx). Dubletten-Prüfliste: `Analyse/Spielerliste-Dubletten-Pruefung.xlsx`

@@ -10,11 +10,20 @@ type GameDayKind = "regular" | "final";
 type ResultSource = "list" | "ranking" | "live";
 type GameDayStatus = "planned" | "live" | "closed";
 type RegistrationStatus = "invited" | "in" | "out";
+type TimerKind = "main" | "ll";
+type TimerStatus = "idle" | "running" | "paused" | "break";
+type BlindTemplateKind = "main" | "ll" | "final";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
     Tables: {
+      blind_templates: {
+        Row: { kind: BlindTemplateKind; levels: Json; updated_at: string; updated_by: string | null };
+        Insert: { kind: BlindTemplateKind; levels: Json; updated_at?: string; updated_by?: string | null };
+        Update: { kind?: BlindTemplateKind; levels?: Json; updated_at?: string; updated_by?: string | null };
+        Relationships: [];
+      };
       app_settings: {
         Row: { club_name: string; default_locale: string; id: number; updated_at: string; updated_by: string | null; venue: string | null };
         Insert: { club_name?: string; default_locale?: string; id?: number; updated_at?: string; updated_by?: string | null; venue?: string | null };
@@ -104,17 +113,26 @@ export type Database = {
           { foreignKeyName: "results_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
         ];
       };
+      timers: {
+        Row: { auto_final_table: boolean; auto_two_tables: boolean; break_ends_at: string | null; created_at: string; ends_at: string | null; fast: boolean; game_day_id: string; id: string; kind: TimerKind; level_index: number; levels: Json; remaining_ms: number | null; status: TimerStatus; updated_at: string };
+        Insert: { auto_final_table?: boolean; auto_two_tables?: boolean; break_ends_at?: string | null; created_at?: string; ends_at?: string | null; fast?: boolean; game_day_id: string; id?: string; kind: TimerKind; level_index?: number; levels: Json; remaining_ms?: number | null; status?: TimerStatus; updated_at?: string };
+        Update: { auto_final_table?: boolean; auto_two_tables?: boolean; break_ends_at?: string | null; created_at?: string; ends_at?: string | null; fast?: boolean; game_day_id?: string; id?: string; kind?: TimerKind; level_index?: number; levels?: Json; remaining_ms?: number | null; status?: TimerStatus; updated_at?: string };
+        Relationships: [
+          { foreignKeyName: "timers_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: false; referencedRelation: "game_days"; referencedColumns: ["id"] },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
       merge_players: { Args: { p_source: string; p_target: string }; Returns: undefined };
+      server_now: { Args: never; Returns: string };
       player_totals: { Args: never; Returns: { games: number; last_played: string | null; player_id: string; points: number }[] };
       standings: {
         Args: { p_cycle_id?: string; p_until?: string };
         Returns: { final_tables: number; games: number; nickname: string; player_id: string; points: number; rank: number; seconds: number; thirds: number; wins: number }[];
       };
     };
-    Enums: { account_status: Status; cycle_status: CycleStatus; game_day_kind: GameDayKind; game_day_status: GameDayStatus; registration_status: RegistrationStatus; result_source: ResultSource; user_role: Role };
+    Enums: { account_status: Status; cycle_status: CycleStatus; game_day_kind: GameDayKind; game_day_status: GameDayStatus; registration_status: RegistrationStatus; timer_kind: TimerKind; timer_status: TimerStatus; blind_template_kind: BlindTemplateKind; result_source: ResultSource; user_role: Role };
     CompositeTypes: { [_ in never]: never };
   };
 };
@@ -126,4 +144,7 @@ export type AccountStatus = Status;
 export type CycleStatusType = CycleStatus;
 export type GameDayStatusType = GameDayStatus;
 export type RegistrationStatusType = RegistrationStatus;
+export type TimerKindType = TimerKind;
+export type TimerStatusType = TimerStatus;
+export type BlindTemplateKindType = BlindTemplateKind;
 export type Standing = Database["public"]["Functions"]["standings"]["Returns"][number];
