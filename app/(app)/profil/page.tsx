@@ -8,6 +8,7 @@ import { PushSwitch } from "@/components/push-switch";
 import { SubmitButton } from "@/components/submit-button";
 import { getVapidKeys } from "@/lib/env";
 import { setStatsVisibility } from "./actions";
+import { DeleteAccountForm } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
@@ -89,6 +90,28 @@ export default async function ProfilePage() {
                 {t.nav.logout}
               </Button>
             </form>
+          </div>
+        </CardBody>
+      </Card>
+      <Card className="rail">
+        <CardHeader title={t.account.title} description={t.account.hint} />
+        <CardBody className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">{t.account.exportTitle}</h3>
+            <p className="text-sm text-muted-foreground">{t.account.exportHint}</p>
+            <div>
+              {/* Download per normalem Link, damit der Browser die Datei speichert */}
+              <a
+                href="/export/meine-daten"
+                className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+              >
+                {t.account.exportButton}
+              </a>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border pt-5">
+            <h3 className="text-sm font-semibold text-danger">{t.account.deleteTitle}</h3>
+            <DeleteAccountForm t={t} />
           </div>
         </CardBody>
       </Card>

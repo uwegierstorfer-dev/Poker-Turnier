@@ -25,9 +25,9 @@ export type Database = {
         Relationships: [];
       };
       app_settings: {
-        Row: { club_name: string; default_locale: string; id: number; updated_at: string; updated_by: string | null; venue: string | null };
-        Insert: { club_name?: string; default_locale?: string; id?: number; updated_at?: string; updated_by?: string | null; venue?: string | null };
-        Update: { club_name?: string; default_locale?: string; id?: number; updated_at?: string; updated_by?: string | null; venue?: string | null };
+        Row: { club_name: string; default_locale: string; id: number; operator_city: string | null; operator_email: string | null; operator_name: string | null; operator_phone: string | null; operator_street: string | null; updated_at: string; updated_by: string | null; venue: string | null };
+        Insert: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; updated_at?: string; updated_by?: string | null; venue?: string | null };
+        Update: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; updated_at?: string; updated_by?: string | null; venue?: string | null };
         Relationships: [];
       };
       audit_log: {

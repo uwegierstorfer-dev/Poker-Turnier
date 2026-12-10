@@ -13,7 +13,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ? { tone: "warning" as const, text: t.auth.linkInvalid }
         : hinweis === "gesperrt"
           ? { tone: "danger" as const, text: t.auth.blocked }
-          : null;
+          : hinweis === "geloescht"
+            ? { tone: "success" as const, text: t.auth.accountDeleted }
+            : null;
   return (
     <AuthCard
       title={t.auth.loginTitle}

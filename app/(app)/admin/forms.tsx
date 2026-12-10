@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
 import type { UserRole } from "@/lib/database.types";
 import type { Dictionary } from "@/lib/i18n/types";
-import { inviteUser, updateMailSettings, updateSettings, updateUser, type FormState } from "./actions";
+import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateUser, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -116,6 +116,38 @@ export function SettingsForm({
             <option value="de">{t.common.german}</option>
             <option value="en">{t.common.english}</option>
           </Select>
+        </Field>
+      </div>
+      <div>
+        <SubmitButton pendingText={t.common.saving}>{t.common.save}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+type OperatorValues = { operator_name: string; operator_street: string; operator_city: string; operator_email: string; operator_phone: string };
+
+export function OperatorForm({ t, values }: { t: Dictionary; values: OperatorValues }) {
+  const [state, action] = useActionState(updateOperator, initial);
+  const l = t.legal.operator;
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate>
+      <Messages state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={l.name} htmlFor="operator_name" hint={l.nameHint}>
+          <Input id="operator_name" name="operator_name" maxLength={120} autoComplete="name" defaultValue={state.values?.operator_name ?? values.operator_name} />
+        </Field>
+        <Field label={l.email} htmlFor="operator_email">
+          <Input id="operator_email" name="operator_email" type="email" maxLength={200} defaultValue={state.values?.operator_email ?? values.operator_email} />
+        </Field>
+        <Field label={l.street} htmlFor="operator_street">
+          <Input id="operator_street" name="operator_street" maxLength={120} autoComplete="street-address" defaultValue={state.values?.operator_street ?? values.operator_street} />
+        </Field>
+        <Field label={l.city} htmlFor="operator_city">
+          <Input id="operator_city" name="operator_city" maxLength={120} defaultValue={state.values?.operator_city ?? values.operator_city} />
+        </Field>
+        <Field label={`${l.phone} (${t.common.optional})`} htmlFor="operator_phone">
+          <Input id="operator_phone" name="operator_phone" type="tel" maxLength={40} defaultValue={state.values?.operator_phone ?? values.operator_phone} />
         </Field>
       </div>
       <div>

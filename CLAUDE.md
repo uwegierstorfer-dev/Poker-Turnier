@@ -97,6 +97,18 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   iPhone: Push nur, wenn die App über „Zum Home-Bildschirm“ installiert ist.
 - Finale-Einladung: Punkte, Final Tables, weitere Platzierungen (`finalOrder`), Rest-Patt per Los durch den Admin (`cutoffTie`, `lib/final.ts`).
 
+## Rechtstexte und Datenschutzrechte (Phase 6)
+
+- Betreiberangaben (`app_settings.operator_*`) pflegt nur der Super-Admin unter Admin > Einstellungen; Impressum und
+  Datenschutz lesen sie von dort (`OperatorAddress`, `operatorComplete`), solange unvollständig mit Entwurfshinweis.
+- Datenschutztext als Komponenten `app/(auth)/datenschutz/privacy-de.tsx` (verbindlich) und `privacy-en.tsx`; bei neuen
+  Datenverarbeitungen (Dienste, Speicher, Exporte) beide anpassen und `legal.updated` hochsetzen.
+- Mitglieder laden ihre Daten unter `/export/meine-daten` (Excel) und löschen ihr Konto im Profil (`deleteOwnAccount`;
+  der letzte aktive Super-Admin kann sich nicht löschen). Spieler und Ergebnisse bleiben ohne Kontoverbindung.
+- Standorte laut Nutzer: Webserver Frankfurt, Backups Frankreich, KVM-VPS Düsseldorf. Geplant: Supabase selbst gehostet auf
+  dem VPS. Dann Datenschutz Abschnitte 6 bis 8 (DE und EN) anpassen; Merker als Kommentar in `privacy-de.tsx`.
+- Öffentliche Anleitung `/app-installieren` (Fußzeile, Profil).
+
 ## Analyse der Excel-Daten
 
 `Data_Input/` (14 Zyklen 2012 bis 2026, Spielanleitung als .docx). Dubletten-Prüfliste: `Analyse/Spielerliste-Dubletten-Pruefung.xlsx`

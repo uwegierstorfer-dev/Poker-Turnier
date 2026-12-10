@@ -9,6 +9,11 @@ const FALLBACK: AppSettings = {
   id: 1,
   club_name: "Poker Club",
   venue: null,
+  operator_name: null,
+  operator_street: null,
+  operator_city: null,
+  operator_email: null,
+  operator_phone: null,
   default_locale: "de",
   updated_at: new Date(0).toISOString(),
   updated_by: null,
@@ -24,3 +29,8 @@ export const getAppSettings = cache(async (): Promise<AppSettings> => {
     return FALLBACK;
   }
 });
+
+/** Betreiberangaben vollständig (Name, Straße, Ort, E-Mail)? Sonst zeigen Impressum und Datenschutz den Entwurfshinweis. */
+export function operatorComplete(s: AppSettings) {
+  return Boolean(s.operator_name && s.operator_street && s.operator_city && s.operator_email);
+}

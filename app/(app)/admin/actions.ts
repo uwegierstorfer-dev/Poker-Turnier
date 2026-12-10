@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireSuperadmin } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import type { AccountStatus, UserRole } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
@@ -11,7 +11,7 @@ import { assignableRoles, canChangeRole, canManage } from "@/lib/roles";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type FormState = { error?: string; success?: string };
+export type FormState = { error?: string; success?: string; values?: Record<string, string> };
 
 const ROLES = ["user", "admin", "superadmin"] as const;
 const BAN_FOREVER = "876000h";
@@ -157,6 +157,33 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
     .eq("id", 1);
   if (error) return { error: t.common.error };
   await logAudit(ctx.user.id, "settings.update", "app_settings", "1", parsed.data);
+  revalidatePath("/", "layout");
+  return { success: t.common.saved };
+}
+
+const operatorInput = z.object({
+  operator_name: z.string().trim().max(120),
+  operator_street: z.string().trim().max(120),
+  operator_city: z.string().trim().max(120),
+  operator_email: z.union([z.literal(""), z.email().trim().max(200)]),
+  operator_phone: z.string().trim().max(40),
+});
+
+/** Betreiberangaben für Impressum und Datenschutz: nur Super-Admins. */
+export async function updateOperator(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireSuperadmin();
+  const t = await getDictionary();
+  const raw = Object.fromEntries(formData);
+  const parsed = operatorInput.safeParse(raw);
+  // Eingaben zurückgeben, damit das Formular nach einem Fehler nicht leer ist.
+  if (!parsed.success) return { error: t.legal.operatorInvalid, values: Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, String(v)])) };
+  const data = Object.fromEntries(Object.entries(parsed.data).map(([k, v]) => [k, v || null]));
+  const { error } = await createAdminClient()
+    .from("app_settings")
+    .update({ ...data, updated_by: ctx.user.id, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) return { error: t.common.error };
+  await logAudit(ctx.user.id, "settings.operator", "app_settings", "1", {});
   revalidatePath("/", "layout");
   return { success: t.common.saved };
 }
