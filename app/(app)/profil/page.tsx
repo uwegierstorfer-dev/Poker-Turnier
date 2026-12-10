@@ -3,7 +3,9 @@ import { LocaleSwitch } from "@/components/locale-switch";
 import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { PushSwitch } from "@/components/push-switch";
 import { SubmitButton } from "@/components/submit-button";
+import { getVapidKeys } from "@/lib/env";
 import { setStatsVisibility } from "./actions";
 import { ProfileForm } from "./profile-form";
 
@@ -12,6 +14,8 @@ export default async function ProfilePage() {
   const { data: player } = profile.player_id
     ? await supabase.from("players").select("id, nickname, stats_public").eq("id", profile.player_id).maybeSingle()
     : { data: null };
+
+  const vapid = getVapidKeys();
 
   return (
     <div className="flex flex-col gap-6">
@@ -44,6 +48,14 @@ export default async function ProfilePage() {
             <ButtonLink href={`/spieler/${player.id}`} variant="ghost">
               {t.profile.openStats} →
             </ButtonLink>
+          </CardBody>
+        </Card>
+      ) : null}
+      {vapid ? (
+        <Card className="rail">
+          <CardHeader title={t.push.title} description={t.push.description} />
+          <CardBody>
+            <PushSwitch publicKey={vapid.publicKey} labels={t.push.states} />
           </CardBody>
         </Card>
       ) : null}

@@ -63,3 +63,13 @@ export function getSettingsKey(): Buffer {
   if (key.length !== 32) throw new Error("SETTINGS_ENCRYPTION_KEY muss 32 Byte lang sein (64 Hex-Zeichen oder Base64).");
   return key;
 }
+
+/** Web Push (VAPID). Öffentlicher Schlüssel darf in den Browser, der private nur auf den Server. */
+export function getVapidKeys(): { publicKey: string; privateKey: string; subject: string } | null {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  // Absenderkennung muss https: oder mailto: sein (lokal ist die Seitenadresse http, dann die Live-Adresse).
+  const subject = [process.env.VAPID_SUBJECT?.trim(), getConfiguredSiteUrl()].find((v) => v && /^(https:|mailto:)/.test(v)) ?? "https://poker.gigges.cloud";
+  return { publicKey, privateKey, subject };
+}

@@ -91,6 +91,10 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Verborgen: Profil, Head-to-Head und Rekordlisten nur für ihn selbst und Admins; Ranglisten/Archiv/Zyklussieger unverändert.
 - Seiten `/spieler/[id]`, `/auswertungen`, `/auswertungen/duell`. Excel-Export nur Admins (`/export/...`, `lib/excel.ts`,
   Paket write-excel-file), Druckansicht per `@media print` in `globals.css`.
+- Push (Teil B): `push_subscriptions` (je Gerät, nur Server schreibt), Service Worker `public/sw.js`, Schalter im Profil,
+  Versand nur Admins unter `/admin/push` (`lib/push.ts`, Paket web-push). Endpoints nur von Browser-Push-Diensten (Allowlist).
+  Schlüssel `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` in `.env.local` und hPanel; ohne Schlüssel ist Push ausgeblendet.
+  iPhone: Push nur, wenn die App über „Zum Home-Bildschirm“ installiert ist.
 - Finale-Einladung: Punkte, Final Tables, weitere Platzierungen (`finalOrder`), Rest-Patt per Los durch den Admin (`cutoffTie`, `lib/final.ts`).
 
 ## Analyse der Excel-Daten
