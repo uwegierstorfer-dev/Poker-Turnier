@@ -15,7 +15,8 @@ Ziel: https://poker.gigges.cloud. Stack und Eigenheiten wie beim AboTracker (`..
 ## Befehle
 
 `npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test` (vitest, `lib/**/*.test.ts`) ·
-`npm run seed` (erster Super-Admin aus `ADMIN_EMAIL`, Passwort nur in `.admin-credentials.local`).
+`npm run seed` (erster Super-Admin aus `ADMIN_EMAIL`, Passwort nur in `.admin-credentials.local`) ·
+`npm run import` (Altdaten aus `Analyse/import/phase2.json`, wiederholbar; Datei erzeugt `Analyse/skripte/export_import.py`).
 Vor jedem Commit: lint, typecheck, test, build.
 
 ## Wichtige Regeln im Code
@@ -47,6 +48,15 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
 - Confirm signup: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/freigabe`
 - Invite user: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite`
 - Reset password: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
+
+## Turnierdaten (Phase 2)
+
+- Tabellen `cycles`, `game_days`, `results`, `player_aliases`; lesen dürfen aktive Mitglieder, schreiben nur der Server.
+- Ranglisten rechnet `public.standings(p_cycle_id, p_until)`: Punkte, Gleichstand nach Final Tables, sonst gleicher Platz;
+  Finale (`kind = 'final'`) zählt nie. Trend = Vergleich mit dem Stand vor dem letzten Spieltag (`lib/standings.ts`).
+- Punkteregel für neue Spieltage in `lib/points.ts` (ab 20 Teilnehmern Wildcard: 13/11/9/7/5/4/3/2/1, sonst 12/10/8/6/4/3/2/1).
+  Historische Punkte stammen unverändert aus den Excel-Rankings.
+- Spieler zusammenführen nur über `public.merge_players` (Transaktion, nur Secret Key).
 
 ## Analyse der Excel-Daten
 

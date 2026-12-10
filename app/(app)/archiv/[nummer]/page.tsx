@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RankingTable } from "@/components/ranking-table";
+import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
+import { requireMember } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+
+export default async function CyclePage({ params }: { params: Promise<{ nummer: string }> }) {
+  const [{ supabase }, t, locale, { nummer }] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
+  const number = Number(nummer);
+  if (!Number.isInteger(number)) notFound();
+  const { data: cycle } = await supabase.from("cycles").select("*").eq("number", number).maybeSingle();
+  if (!cycle) notFound();
+
+  const [{ data: standings }, { data: days }] = await Promise.all([
+    supabase.rpc("standings", { p_cycle_id: cycle.id }),
+    supabase
+      .from("game_days")
+      .select("id, number, played_on, participants, wildcard, results(place, players(nickname))")
+      .eq("cycle_id", cycle.id)
+      .eq("kind", "regular")
+      .order("number"),
+  ]);
+  const rows = (standings ?? []).filter((r) => r.points > 0);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={fmt(t.rankings.cycle, { label: cycle.label })}
+        description={cycle.starts_on ? `${formatDate(cycle.starts_on, locale)} – ${formatDate(cycle.ends_on, locale)}` : undefined}
+        action={
+          <ButtonLink href="/archiv" variant="secondary">
+            {t.archive.backToArchive}
+          </ButtonLink>
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <Card className="rail">
+          <CardHeader
+            title={cycle.status === "running" ? t.archive.currentStanding : t.archive.finalStanding}
+            action={<Badge tone={cycle.status === "running" ? "success" : "neutral"}>{t.archive[cycle.status]}</Badge>}
+          />
+          <CardBody className="px-2 pb-2 pt-3 sm:px-5">
+            <RankingTable t={t} rows={rows} highlight={10} showGames />
+          </CardBody>
+        </Card>
+        <Card className="rail self-start">
+          <CardHeader title={t.archive.gameDayList} />
+          <CardBody className="pt-3">
+            <ul className="divide-y divide-border/60">
+              {(days ?? []).map((d) => {
+                const winners = (d.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname).filter(Boolean);
+                return (
+                  <li key={d.id}>
+                    <Link href={`/archiv/${cycle.number}/${d.number}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
+                      <div className="min-w-0">
+                        <p className="font-medium">{fmt(t.archive.gameDay, { n: d.number })}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {d.played_on ? formatDate(d.played_on, locale) : t.archive.dateUnknown}
+                          {d.participants ? ` · ${d.participants} ${t.archive.participants}` : ""}
+                        </p>
+                      </div>
+                      {winners.length ? <span className="truncate text-sm">🏆 {winners.join(", ")}</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}

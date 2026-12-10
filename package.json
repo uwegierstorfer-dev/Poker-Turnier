@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
+    "import": "tsx scripts/import.ts",
     "check:rls": "tsx scripts/check-rls.ts",
     "test-accounts": "tsx scripts/test-accounts.ts"
   },

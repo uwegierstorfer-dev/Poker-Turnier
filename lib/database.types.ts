@@ -5,6 +5,9 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 type Role = "user" | "admin" | "superadmin";
 type Status = "pending" | "active" | "blocked";
+type CycleStatus = "planned" | "running" | "closed";
+type GameDayKind = "regular" | "final";
+type ResultSource = "list" | "ranking" | "live";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
@@ -22,6 +25,20 @@ export type Database = {
         Update: { action?: string; actor_id?: string | null; at?: string; details?: NonNullable<Json>; entity?: string; entity_id?: string | null; id?: never };
         Relationships: [];
       };
+      cycles: {
+        Row: { created_at: string; ends_on: string | null; id: string; label: string; number: number; starts_on: string | null; status: CycleStatus; updated_at: string };
+        Insert: { created_at?: string; ends_on?: string | null; id?: string; label: string; number: number; starts_on?: string | null; status?: CycleStatus; updated_at?: string };
+        Update: { created_at?: string; ends_on?: string | null; id?: string; label?: string; number?: number; starts_on?: string | null; status?: CycleStatus; updated_at?: string };
+        Relationships: [];
+      };
+      game_days: {
+        Row: { created_at: string; cycle_id: string; id: string; kind: GameDayKind; notes: string | null; number: number; participants: number | null; played_on: string | null; updated_at: string; wildcard: boolean | null };
+        Insert: { created_at?: string; cycle_id: string; id?: string; kind?: GameDayKind; notes?: string | null; number: number; participants?: number | null; played_on?: string | null; updated_at?: string; wildcard?: boolean | null };
+        Update: { created_at?: string; cycle_id?: string; id?: string; kind?: GameDayKind; notes?: string | null; number?: number; participants?: number | null; played_on?: string | null; updated_at?: string; wildcard?: boolean | null };
+        Relationships: [
+          { foreignKeyName: "game_days_cycle_id_fkey"; columns: ["cycle_id"]; isOneToOne: false; referencedRelation: "cycles"; referencedColumns: ["id"] },
+        ];
+      };
       invitations: {
         Row: { accepted_at: string | null; created_at: string; email: string; id: string; invited_by: string | null; player_id: string | null; role: Role; user_id: string | null };
         Insert: { accepted_at?: string | null; created_at?: string; email: string; id?: string; invited_by?: string | null; player_id?: string | null; role?: Role; user_id?: string | null };
@@ -35,6 +52,14 @@ export type Database = {
         Insert: { from_email?: string | null; from_name?: string | null; id?: number; smtp_host?: string | null; smtp_password_enc?: string | null; smtp_port?: number | null; smtp_secure?: boolean; smtp_user?: string | null; updated_at?: string; updated_by?: string | null };
         Update: { from_email?: string | null; from_name?: string | null; id?: number; smtp_host?: string | null; smtp_password_enc?: string | null; smtp_port?: number | null; smtp_secure?: boolean; smtp_user?: string | null; updated_at?: string; updated_by?: string | null };
         Relationships: [];
+      };
+      player_aliases: {
+        Row: { alias: string; id: string; occurrences: number; player_id: string };
+        Insert: { alias: string; id?: string; occurrences?: number; player_id: string };
+        Update: { alias?: string; id?: string; occurrences?: number; player_id?: string };
+        Relationships: [
+          { foreignKeyName: "player_aliases_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
+        ];
       };
       players: {
         Row: { created_at: string; first_name: string | null; id: string; is_active: boolean; last_name: string | null; nickname: string; notes: string | null; updated_at: string };
@@ -50,10 +75,26 @@ export type Database = {
           { foreignKeyName: "profiles_player_id_fkey"; columns: ["player_id"]; isOneToOne: true; referencedRelation: "players"; referencedColumns: ["id"] },
         ];
       };
+      results: {
+        Row: { created_at: string; game_day_id: string; id: string; lucky_loser: boolean; place: number | null; player_id: string; points: number; rebuys: number; source: ResultSource; updated_at: string };
+        Insert: { created_at?: string; game_day_id: string; id?: string; lucky_loser?: boolean; place?: number | null; player_id: string; points?: number; rebuys?: number; source?: ResultSource; updated_at?: string };
+        Update: { created_at?: string; game_day_id?: string; id?: string; lucky_loser?: boolean; place?: number | null; player_id?: string; points?: number; rebuys?: number; source?: ResultSource; updated_at?: string };
+        Relationships: [
+          { foreignKeyName: "results_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: false; referencedRelation: "game_days"; referencedColumns: ["id"] },
+          { foreignKeyName: "results_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
+        ];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
-    Enums: { account_status: Status; user_role: Role };
+    Functions: {
+      merge_players: { Args: { p_source: string; p_target: string }; Returns: undefined };
+      player_totals: { Args: never; Returns: { games: number; last_played: string | null; player_id: string; points: number }[] };
+      standings: {
+        Args: { p_cycle_id?: string; p_until?: string };
+        Returns: { final_tables: number; games: number; nickname: string; player_id: string; points: number; rank: number; seconds: number; thirds: number; wins: number }[];
+      };
+    };
+    Enums: { account_status: Status; cycle_status: CycleStatus; game_day_kind: GameDayKind; result_source: ResultSource; user_role: Role };
     CompositeTypes: { [_ in never]: never };
   };
 };
@@ -62,3 +103,5 @@ type PublicTables = Database["public"]["Tables"];
 export type Tables<T extends keyof PublicTables> = PublicTables[T]["Row"];
 export type UserRole = Role;
 export type AccountStatus = Status;
+export type CycleStatusType = CycleStatus;
+export type Standing = Database["public"]["Functions"]["standings"]["Returns"][number];

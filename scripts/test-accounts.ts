@@ -2,6 +2,7 @@
  * Lokale Testkonten für Entwicklung und Prüfung (Domain @poker.test, nie echte Adressen).
  *
  *   npm run test-accounts -- create   # legt test-superadmin@ und test-pending@poker.test an
+ *   npm run test-accounts -- link     # Einmal-Anmeldelink für test-superadmin@ (nur http://localhost:3010)
  *   npm run test-accounts -- delete   # löscht alle Konten mit @poker.test
  *
  * Passwörter landen nur in .test-accounts.local.
@@ -46,7 +47,14 @@ async function remove() {
   console.log(`${data?.length ?? 0} Testkonten gelöscht`);
 }
 
-(process.argv.includes("delete") ? remove() : create()).catch((e) => {
+/** Einmal-Anmeldelink für den lokalen Browsertest, ohne das Passwort anzufassen. */
+async function link() {
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email: ACCOUNTS[0].email });
+  if (error) throw new Error(error.message);
+  console.log(`http://localhost:3010/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink&next=/`);
+}
+
+(process.argv.includes("delete") ? remove() : process.argv.includes("link") ? link() : create()).catch((e) => {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);
 });

@@ -8,6 +8,7 @@ export default async function AdminPage() {
   const { count: pending } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
   const tiles = [
     { href: "/admin/nutzer", title: t.admin.users, text: t.admin.usersSubtitle, badge: pending ? `${pending} ${t.admin.pending}` : null },
+    { href: "/admin/spieler", title: t.admin.players, text: t.admin.playersSubtitle, badge: null },
     { href: "/admin/einstellungen", title: t.admin.settings, text: t.admin.settingsSubtitle, badge: null },
     { href: "/admin/protokoll", title: t.admin.log, text: t.admin.logSubtitle, badge: null },
   ];

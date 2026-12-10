@@ -1,10 +1,29 @@
 import Link from "next/link";
 import { Alert, Card, CardBody } from "@/components/ui";
 import { displayName, requireMember } from "@/lib/auth";
-import { fmt, getDictionary } from "@/lib/i18n";
+import { formatDate } from "@/lib/format";
+import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { getCurrentCycle, getStandings, type RankedRow } from "@/lib/standings";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ hinweis?: string }> }) {
-  const [{ profile, isAdmin, supabase }, t, { hinweis }] = await Promise.all([requireMember(), getDictionary(), searchParams]);
+  const [{ profile, isAdmin, supabase }, t, locale, { hinweis }, cycle] = await Promise.all([
+    requireMember(),
+    getDictionary(),
+    getLocale(),
+    searchParams,
+    getCurrentCycle(),
+  ]);
+  const [cycleStandings, allTime] = await Promise.all([getStandings(cycle?.id ?? null), getStandings(null)]);
+  const last = cycleStandings.last ?? allTime.last;
+  const { data: lastDay } = last
+    ? await supabase
+        .from("game_days")
+        .select("number, played_on, participants, cycles(number, label), results(place, players(nickname))")
+        .eq("cycle_id", last.cycle_id)
+        .eq("number", last.number)
+        .maybeSingle()
+    : { data: null };
+  const dayWinners = (lastDay?.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname);
 
   let pending = 0;
   if (isAdmin) {
@@ -12,11 +31,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     pending = count ?? 0;
   }
 
-  const tiles = [
-    { title: t.home.nextGameDay, text: t.home.nextGameDayEmpty, href: "/spieltage", suit: "♠" },
-    { title: t.home.top25, text: t.home.dataSoon, href: "/ranglisten", suit: "♥" },
-    { title: t.home.allTime, text: t.home.dataSoon, href: "/ranglisten", suit: "♣" },
-  ];
+  const top = (rows: RankedRow[]) => (
+    <ol className="mt-3 space-y-1 text-sm">
+      {rows.slice(0, 5).map((r) => (
+        <li key={r.player_id} className="flex justify-between gap-2">
+          <span className="truncate">
+            <span className="inline-block w-6 text-muted-foreground">{r.rank}.</span>
+            {r.nickname}
+          </span>
+          <span className="font-semibold tabular-nums">{r.points}</span>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,22 +66,51 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map((tile) => (
-          <Link key={tile.title} href={tile.href} className="group">
-            <Card className="rail h-full transition-colors group-hover:border-primary/60">
-              <CardBody>
-                <div className="flex items-center justify-between">
-                  <h2 className="font-semibold">{tile.title}</h2>
-                  <span aria-hidden className={tile.suit === "♥" ? "text-suit-red" : "text-muted-foreground"}>
-                    {tile.suit}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{tile.text}</p>
-              </CardBody>
-            </Card>
-          </Link>
-        ))}
+        <Tile
+          title={t.home.lastGameDay}
+          suit="♠"
+          href={lastDay?.cycles ? `/archiv/${lastDay.cycles.number}/${lastDay.number}` : "/archiv"}
+        >
+          {lastDay ? (
+            <div className="mt-2 text-sm">
+              <p className="font-medium">
+                {fmt(t.archive.gameDay, { n: lastDay.number })} · {lastDay.cycles?.label}
+              </p>
+              <p className="text-muted-foreground">
+                {lastDay.played_on ? formatDate(lastDay.played_on, locale) : t.archive.dateUnknown}
+                {lastDay.participants ? ` · ${lastDay.participants} ${t.archive.participants}` : ""}
+              </p>
+              {dayWinners.length ? <p className="mt-2">🏆 {fmt(t.home.winner, { name: dayWinners.join(", ") })}</p> : null}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">{t.home.noGameDay}</p>
+          )}
+        </Tile>
+        <Tile title={`${t.home.top25}${cycle ? ` ${cycle.label}` : ""}`} suit="♥" href="/ranglisten">
+          {top(cycleStandings.rows)}
+        </Tile>
+        <Tile title={t.home.allTime} suit="♣" href="/ranglisten?ansicht=allzeit">
+          {top(allTime.rows)}
+        </Tile>
       </div>
     </div>
+  );
+}
+
+function Tile({ title, suit, href, children }: { title: string; suit: string; href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group">
+      <Card className="rail h-full transition-colors group-hover:border-primary/60">
+        <CardBody>
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">{title}</h2>
+            <span aria-hidden className={suit === "♥" ? "text-suit-red" : "text-muted-foreground"}>
+              {suit}
+            </span>
+          </div>
+          {children}
+        </CardBody>
+      </Card>
+    </Link>
   );
 }

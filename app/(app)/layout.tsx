@@ -19,11 +19,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/", label: t.nav.home, icon: "♠" },
     { href: "/spieltage", label: t.nav.gameDays, icon: "🂡" },
     { href: "/ranglisten", label: t.nav.rankings, icon: "🏆" },
+    { href: "/archiv", label: t.nav.archive, icon: "📚" },
     { href: "/auswertungen", label: t.nav.stats, icon: "📊" },
     { href: "/timer", label: t.nav.timer, icon: "⏱" },
   ];
   const mobile: NavItem[] = [
-    ...items.filter((i) => i.href !== "/auswertungen"),
+    ...items.filter((i) => i.href !== "/auswertungen" && i.href !== "/archiv"),
     { href: "/profil", label: t.nav.profile, icon: "👤" },
   ];
 
