@@ -20,6 +20,7 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         <li>Account data: email address, password (stored only as a secure hash by the sign-in service), role, approval status, creation and approval times.</li>
         <li>Profile details: player name (required), optionally first name, last name, mobile number, preferred language.</li>
         <li>Link between your account and your player entry, set by the admins.</li>
+        <li>The time and version at which you took note of this privacy policy when registering (proof of information under Art. 13 GDPR).</li>
       </ul>
       <p>
         The legal basis is your use of the app as a member of the group (Art. 6(1)(b) GDPR) and, for optional details, your

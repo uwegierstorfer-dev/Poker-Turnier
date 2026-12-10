@@ -52,3 +52,6 @@ next-env.d.ts
 /Analyse/
 .test-accounts.local
 .admin-credentials.local
+
+# Word-Anleitungen (nicht im Repository)
+Anleitungen/

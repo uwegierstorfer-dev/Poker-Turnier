@@ -88,9 +88,9 @@ export type Database = {
         Relationships: [];
       };
       profiles: {
-        Row: { approved_at: string | null; approved_by: string | null; created_at: string; email: string; first_name: string | null; id: string; last_name: string | null; locale: string; nickname: string | null; phone: string | null; player_id: string | null; role: Role; status: Status; updated_at: string };
-        Insert: { approved_at?: string | null; approved_by?: string | null; created_at?: string; email: string; first_name?: string | null; id: string; last_name?: string | null; locale?: string; nickname?: string | null; phone?: string | null; player_id?: string | null; role?: Role; status?: Status; updated_at?: string };
-        Update: { approved_at?: string | null; approved_by?: string | null; created_at?: string; email?: string; first_name?: string | null; id?: string; last_name?: string | null; locale?: string; nickname?: string | null; phone?: string | null; player_id?: string | null; role?: Role; status?: Status; updated_at?: string };
+        Row: { approved_at: string | null; approved_by: string | null; created_at: string; email: string; privacy_accepted_at: string | null; privacy_version: string | null; first_name: string | null; id: string; last_name: string | null; locale: string; nickname: string | null; phone: string | null; player_id: string | null; role: Role; status: Status; updated_at: string };
+        Insert: { approved_at?: string | null; approved_by?: string | null; created_at?: string; email: string; privacy_accepted_at?: string | null; privacy_version?: string | null; first_name?: string | null; id: string; last_name?: string | null; locale?: string; nickname?: string | null; phone?: string | null; player_id?: string | null; role?: Role; status?: Status; updated_at?: string };
+        Update: { approved_at?: string | null; approved_by?: string | null; created_at?: string; email?: string; privacy_accepted_at?: string | null; privacy_version?: string | null; first_name?: string | null; id?: string; last_name?: string | null; locale?: string; nickname?: string | null; phone?: string | null; player_id?: string | null; role?: Role; status?: Status; updated_at?: string };
         Relationships: [
           { foreignKeyName: "profiles_player_id_fkey"; columns: ["player_id"]; isOneToOne: true; referencedRelation: "players"; referencedColumns: ["id"] },
         ];

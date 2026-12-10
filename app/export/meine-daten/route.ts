@@ -54,6 +54,8 @@ export async function GET() {
         [a.status, t.status[profile.status]],
         [a.createdAt, asDate(profile.created_at)],
         [a.approvedAt, asDate(profile.approved_at)],
+        [t.admin.privacyAck, asDate(profile.privacy_accepted_at)],
+        [`${t.admin.privacyAck} (Version)`, profile.privacy_version],
         [a.player, p ? [p.nickname, [p.first_name, p.last_name].filter(Boolean).join(" ")].filter(Boolean).join(" · ") : null],
         [a.statsPublic, p ? (p.stats_public ? t.common.yes : t.common.no) : null],
       ],

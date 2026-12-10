@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { PRIVACY_VERSION } from "@/lib/legal";
 import { getDictionary, LOCALE_COOKIE, type Dictionary } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n";
 import { passwordIssues } from "@/lib/password";
@@ -82,6 +83,14 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   redirect(profile?.status === "pending" ? "/freigabe" : safeNextPath(str(formData, "next")));
 }
 
+/** Zeitpunkt und Fassung der zur Kenntnis genommenen Datenschutzerklärung (nur der Server schreibt das). */
+async function recordPrivacyAck(userId: string) {
+  await createAdminClient()
+    .from("profiles")
+    .update({ privacy_accepted_at: new Date().toISOString(), privacy_version: PRIVACY_VERSION })
+    .eq("id", userId);
+}
+
 export async function register(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const t = await getDictionary();
   const fields = {
@@ -101,7 +110,7 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
 
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
-  const { error } = await supabase.auth.signUp({
+  const { data: signUp, error } = await supabase.auth.signUp({
     email: email.data,
     password: String(formData.get("password")),
     options: {
@@ -111,6 +120,9 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
     },
   });
   if (error) return { error: translateAuthError(t, error), fields };
+  // Kenntnisnahme der Datenschutzerklärung festhalten. Bei schon registrierten Adressen liefert Supabase
+  // einen Platzhalter ohne Identitäten (Schutz vor Ausspähen); dann nichts schreiben.
+  if (signUp.user?.identities?.length) await recordPrivacyAck(signUp.user.id);
   // Supabase meldet bei bereits registrierten Adressen bewusst keinen Fehler (Schutz vor Ausspähen).
   return { success: t.auth.registerSuccess };
 }
@@ -179,6 +191,7 @@ export async function acceptInvitation(_prev: AuthState, formData: FormData): Pr
     .eq("id", user.id);
   if (profileErr) return { error: t.common.error, fields };
 
+  await recordPrivacyAck(user.id);
   await createAdminClient()
     .from("invitations")
     .update({ accepted_at: new Date().toISOString() })

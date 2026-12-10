@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
-import { getDictionary } from "@/lib/i18n";
+import { fmt, getDictionary } from "@/lib/i18n";
 import { assignableRoles, canManage } from "@/lib/roles";
 import { EditUserForm } from "../../forms";
 
@@ -42,6 +42,17 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
           ) : (
             <Alert tone="warning">{isSelf ? t.admin.selfHint : t.common.noAccess}</Alert>
           )}
+        </CardBody>
+      </Card>
+      <Card className="rail">
+        <CardBody className="text-sm">
+          <span className="text-muted-foreground">{t.admin.privacyAck}: </span>
+          {p.privacy_accepted_at
+            ? fmt(t.admin.privacyAckAt, {
+                date: new Date(p.privacy_accepted_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }),
+                version: p.privacy_version ?? "",
+              })
+            : t.admin.privacyAckNone}
         </CardBody>
       </Card>
     </div>

@@ -20,6 +20,7 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         <li>Kontodaten: E-Mail-Adresse, Passwort (nur als sicherer Hash beim Anmeldedienst gespeichert), Rolle, Freigabestatus, Zeitpunkte von Anlage und Freigabe.</li>
         <li>Profilangaben: Spielername (Pflicht), freiwillig Vorname, Nachname, Mobilnummer, bevorzugte Sprache.</li>
         <li>Verknüpfung deines Kontos mit deinem Spieler-Eintrag durch die Admins.</li>
+        <li>Zeitpunkt und Fassung, zu denen du diese Datenschutzerklärung bei der Registrierung zur Kenntnis genommen hast (Nachweis der Information nach Art. 13 DSGVO).</li>
       </ul>
       <p>
         Rechtsgrundlage ist die Nutzung der App als Mitglied der Runde (Art. 6 Abs. 1 lit. b DSGVO), für freiwillige Angaben
