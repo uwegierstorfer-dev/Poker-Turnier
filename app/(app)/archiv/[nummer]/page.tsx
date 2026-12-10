@@ -4,6 +4,7 @@ import { RankingTable } from "@/components/ranking-table";
 import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
+import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 
 export default async function CyclePage({ params }: { params: Promise<{ nummer: string }> }) {
@@ -17,9 +18,9 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
     supabase.rpc("standings", { p_cycle_id: cycle.id }),
     supabase
       .from("game_days")
-      .select("id, number, played_on, participants, wildcard, results(place, players(nickname))")
+      .select("id, number, kind, played_on, participants, wildcard, results(place, players(nickname))")
       .eq("cycle_id", cycle.id)
-      .eq("kind", "regular")
+      .eq("status", "closed")
       .order("number"),
   ]);
   const rows = (standings ?? []).filter((r) => r.points > 0);
@@ -55,7 +56,7 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
                   <li key={d.id}>
                     <Link href={`/archiv/${cycle.number}/${d.number}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
                       <div className="min-w-0">
-                        <p className="font-medium">{fmt(t.archive.gameDay, { n: d.number })}</p>
+                        <p className="font-medium">{dayTitle(t, d)}</p>
                         <p className="text-xs text-muted-foreground">
                           {d.played_on ? formatDate(d.played_on, locale) : t.archive.dateUnknown}
                           {d.participants ? ` · ${d.participants} ${t.archive.participants}` : ""}

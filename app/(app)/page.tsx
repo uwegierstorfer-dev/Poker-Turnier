@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Alert, Card, CardBody } from "@/components/ui";
+import { Alert, Badge, Card, CardBody } from "@/components/ui";
 import { displayName, requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
+import { dayTitle, shortTime } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { getCurrentCycle, getStandings, type RankedRow } from "@/lib/standings";
 
@@ -23,6 +24,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         .eq("number", last.number)
         .maybeSingle()
     : { data: null };
+  const { data: next } = await supabase
+    .from("game_days")
+    .select("id, kind, number, status, played_on, starts_at, cycles(label), registrations(player_id, status)")
+    .neq("status", "closed")
+    .order("played_on", { ascending: true, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  const myNext = next && profile.player_id ? next.registrations.find((r) => r.player_id === profile.player_id) : undefined;
   const dayWinners = (lastDay?.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname);
 
   let pending = 0;
@@ -63,6 +72,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {t.home.adminHintLink} →
           </Link>
         </Alert>
+      ) : null}
+
+      {next ? (
+        <Link href={`/spieltage/${next.id}`} className="group">
+          <Card className="rail transition-colors group-hover:border-primary/60">
+            <CardBody className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">{t.home.nextGameDay}</p>
+                <p className="mt-1 font-semibold">
+                  {dayTitle(t, next)} · {next.cycles?.label}
+                  {next.played_on ? ` · ${fmt(t.gameDays.at, { date: formatDate(next.played_on, locale), time: shortTime(next.starts_at) })}` : ""}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {fmt(t.gameDays.registered, { n: next.registrations.filter((r) => r.status === "in").length })}
+                  {myNext?.status === "in" ? ` · ✓ ${t.gameDays.youAreIn}` : myNext?.status === "out" ? ` · ${t.gameDays.youAreOut}` : ""}
+                </p>
+              </div>
+              <Badge tone={next.status === "live" ? "success" : "primary"}>{t.gameDays.status[next.status]}</Badge>
+            </CardBody>
+          </Card>
+        </Link>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

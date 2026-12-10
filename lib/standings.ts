@@ -22,6 +22,7 @@ async function lastGameDay(cycleId: string | null): Promise<LastGameDay | null> 
     .from("game_days")
     .select("number, played_on, cycle_id")
     .eq("kind", "regular")
+    .eq("status", "closed")
     .not("played_on", "is", null)
     .order("played_on", { ascending: false })
     .limit(1);

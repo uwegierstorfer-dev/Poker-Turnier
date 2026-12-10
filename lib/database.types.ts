@@ -8,6 +8,8 @@ type Status = "pending" | "active" | "blocked";
 type CycleStatus = "planned" | "running" | "closed";
 type GameDayKind = "regular" | "final";
 type ResultSource = "list" | "ranking" | "live";
+type GameDayStatus = "planned" | "live" | "closed";
+type RegistrationStatus = "invited" | "in" | "out";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
@@ -31,10 +33,19 @@ export type Database = {
         Update: { created_at?: string; ends_on?: string | null; id?: string; label?: string; number?: number; starts_on?: string | null; status?: CycleStatus; updated_at?: string };
         Relationships: [];
       };
+      entries: {
+        Row: { created_at: string; game_day_id: string; id: string; ll_played: boolean; ll_winner: boolean; out_seq: number | null; paid: boolean; player_id: string; rebuys: number; seat_no: number | null; table_no: number | null; updated_at: string };
+        Insert: { created_at?: string; game_day_id: string; id?: string; ll_played?: boolean; ll_winner?: boolean; out_seq?: number | null; paid?: boolean; player_id: string; rebuys?: number; seat_no?: number | null; table_no?: number | null; updated_at?: string };
+        Update: { created_at?: string; game_day_id?: string; id?: string; ll_played?: boolean; ll_winner?: boolean; out_seq?: number | null; paid?: boolean; player_id?: string; rebuys?: number; seat_no?: number | null; table_no?: number | null; updated_at?: string };
+        Relationships: [
+          { foreignKeyName: "entries_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: false; referencedRelation: "game_days"; referencedColumns: ["id"] },
+          { foreignKeyName: "entries_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
+        ];
+      };
       game_days: {
-        Row: { created_at: string; cycle_id: string; id: string; kind: GameDayKind; notes: string | null; number: number; participants: number | null; played_on: string | null; updated_at: string; wildcard: boolean | null };
-        Insert: { created_at?: string; cycle_id: string; id?: string; kind?: GameDayKind; notes?: string | null; number: number; participants?: number | null; played_on?: string | null; updated_at?: string; wildcard?: boolean | null };
-        Update: { created_at?: string; cycle_id?: string; id?: string; kind?: GameDayKind; notes?: string | null; number?: number; participants?: number | null; played_on?: string | null; updated_at?: string; wildcard?: boolean | null };
+        Row: { buy_in: number; created_at: string; cycle_id: string; final_fee: number; id: string; kind: GameDayKind; notes: string | null; number: number; participants: number | null; played_on: string | null; rebuy_fee: number; starts_at: string | null; status: GameDayStatus; updated_at: string; wildcard: boolean | null; wildcard_fee: number };
+        Insert: { buy_in?: number; created_at?: string; cycle_id: string; final_fee?: number; id?: string; kind?: GameDayKind; notes?: string | null; number: number; participants?: number | null; played_on?: string | null; rebuy_fee?: number; starts_at?: string | null; status?: GameDayStatus; updated_at?: string; wildcard?: boolean | null; wildcard_fee?: number };
+        Update: { buy_in?: number; created_at?: string; cycle_id?: string; final_fee?: number; id?: string; kind?: GameDayKind; notes?: string | null; number?: number; participants?: number | null; played_on?: string | null; rebuy_fee?: number; starts_at?: string | null; status?: GameDayStatus; updated_at?: string; wildcard?: boolean | null; wildcard_fee?: number };
         Relationships: [
           { foreignKeyName: "game_days_cycle_id_fkey"; columns: ["cycle_id"]; isOneToOne: false; referencedRelation: "cycles"; referencedColumns: ["id"] },
         ];
@@ -75,6 +86,15 @@ export type Database = {
           { foreignKeyName: "profiles_player_id_fkey"; columns: ["player_id"]; isOneToOne: true; referencedRelation: "players"; referencedColumns: ["id"] },
         ];
       };
+      registrations: {
+        Row: { created_at: string; game_day_id: string; id: string; player_id: string; rank: number | null; status: RegistrationStatus; updated_at: string };
+        Insert: { created_at?: string; game_day_id: string; id?: string; player_id: string; rank?: number | null; status: RegistrationStatus; updated_at?: string };
+        Update: { created_at?: string; game_day_id?: string; id?: string; player_id?: string; rank?: number | null; status?: RegistrationStatus; updated_at?: string };
+        Relationships: [
+          { foreignKeyName: "registrations_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: false; referencedRelation: "game_days"; referencedColumns: ["id"] },
+          { foreignKeyName: "registrations_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
+        ];
+      };
       results: {
         Row: { created_at: string; game_day_id: string; id: string; lucky_loser: boolean; place: number | null; player_id: string; points: number; rebuys: number; source: ResultSource; updated_at: string };
         Insert: { created_at?: string; game_day_id: string; id?: string; lucky_loser?: boolean; place?: number | null; player_id: string; points?: number; rebuys?: number; source?: ResultSource; updated_at?: string };
@@ -94,7 +114,7 @@ export type Database = {
         Returns: { final_tables: number; games: number; nickname: string; player_id: string; points: number; rank: number; seconds: number; thirds: number; wins: number }[];
       };
     };
-    Enums: { account_status: Status; cycle_status: CycleStatus; game_day_kind: GameDayKind; result_source: ResultSource; user_role: Role };
+    Enums: { account_status: Status; cycle_status: CycleStatus; game_day_kind: GameDayKind; game_day_status: GameDayStatus; registration_status: RegistrationStatus; result_source: ResultSource; user_role: Role };
     CompositeTypes: { [_ in never]: never };
   };
 };
@@ -104,4 +124,6 @@ export type Tables<T extends keyof PublicTables> = PublicTables[T]["Row"];
 export type UserRole = Role;
 export type AccountStatus = Status;
 export type CycleStatusType = CycleStatus;
+export type GameDayStatusType = GameDayStatus;
+export type RegistrationStatusType = RegistrationStatus;
 export type Standing = Database["public"]["Functions"]["standings"]["Returns"][number];

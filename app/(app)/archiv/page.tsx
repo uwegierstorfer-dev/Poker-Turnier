@@ -8,7 +8,7 @@ export default async function ArchivePage() {
   const [{ supabase }, t, locale] = await Promise.all([requireMember(), getDictionary(), getLocale()]);
   const [{ data: cycles }, { data: days }] = await Promise.all([
     supabase.from("cycles").select("*").order("number", { ascending: false }),
-    supabase.from("game_days").select("cycle_id").eq("kind", "regular"),
+    supabase.from("game_days").select("cycle_id").eq("kind", "regular").eq("status", "closed"),
   ]);
   const list = cycles ?? [];
   const leaders = await Promise.all(

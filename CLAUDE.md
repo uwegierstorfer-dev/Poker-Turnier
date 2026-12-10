@@ -58,6 +58,18 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Historische Punkte stammen unverändert aus den Excel-Rankings.
 - Spieler zusammenführen nur über `public.merge_players` (Transaktion, nur Secret Key).
 
+## Spieltage live und Finale (Phase 3)
+
+- `game_days.status` planned → live → closed (importierte Tage sind closed); Gebühren je Spieltag in `buy_in`, `final_fee`,
+  `rebuy_fee`, `wildcard_fee` (20/5/20/10 €, Finale 0). Archiv, Ranglisten-Trend und Startseite zeigen nur `closed`.
+- `registrations` (in/out, Finale: invited mit `rank`), `entries` (Tisch, bezahlt, Re-Buys, `out_seq` = Ausscheide-Reihenfolge,
+  Lucky Loser). Plätze rechnet `computePlaces` aus `out_seq`; der Wildcard-Gewinner steigt mit gelöschtem `out_seq` wieder ein.
+- Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Preisgeld 35/30/20/15, Finale 25/20/15/10/5×6, Rest an Platz 1).
+- Abschluss schreibt `results` (source live) und Punkte; Wiederöffnen löscht nur die Live-Ergebnisse dieses Tages.
+- Seiten: `/spieltage`, `/spieltage/[id]` (Anmeldung, Live-Stand mit Auto-Refresh 5 s), `/spieltage/[id]/leitung` (Admin, Tablet),
+  `/admin/kasse`. Kasse nur für Admins.
+- Browsertest: Testspieler und Test-Spieltage landen in der echten DB, danach wieder löschen (Zyklus-`ends_on` prüfen).
+
 ## Analyse der Excel-Daten
 
 `Data_Input/` (14 Zyklen 2012 bis 2026, Spielanleitung als .docx). Dubletten-Prüfliste: `Analyse/Spielerliste-Dubletten-Pruefung.xlsx`

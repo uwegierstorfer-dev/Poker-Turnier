@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { Alert, Badge, ButtonLink, Card, CardBody, EmptyState, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
-import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { dayTitle } from "@/lib/game-days";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export default async function GameDayPage({ params }: { params: Promise<{ nummer: string; spieltag: string }> }) {
@@ -15,9 +16,10 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
   if (!cycle) notFound();
   const { data: day } = await supabase
     .from("game_days")
-    .select("id, number, played_on, participants, wildcard, results(id, place, points, rebuys, lucky_loser, source, players(nickname))")
+    .select("id, number, kind, played_on, participants, wildcard, results(id, place, points, rebuys, lucky_loser, source, players(nickname))")
     .eq("cycle_id", cycle.id)
     .eq("number", dayNo)
+    .eq("status", "closed")
     .maybeSingle();
   if (!day) notFound();
 
@@ -37,7 +39,7 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={`${fmt(t.archive.gameDay, { n: day.number })} · ${cycle.label}`}
+        title={`${dayTitle(t, day)} · ${cycle.label}`}
         description={meta.join(" · ")}
         action={
           <ButtonLink href={`/archiv/${cycle.number}`} variant="secondary">

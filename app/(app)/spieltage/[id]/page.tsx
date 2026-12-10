@@ -1,0 +1,228 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
+import { Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { requireMember } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+import { dayTitle, finalPot, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
+import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/server";
+import { deleteGameDay, inviteNext, reopenGameDay, setMyRegistration, setRegistrationFor, startLive } from "../actions";
+import { LiveBoard } from "../board";
+import { CashCard } from "../cash-card";
+import { EditGameDayForm } from "../forms";
+
+export default async function GameDayDetail({ params }: { params: Promise<{ id: string }> }) {
+  const [{ id }, { profile, isAdmin }, t, locale] = await Promise.all([params, requireMember(), getDictionary(), getLocale()]);
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const { day, entries, registrations } = await loadGameDay(id);
+  if (!day) notFound();
+  const pot = isAdmin && day.cycles ? await finalPot(day.cycles.id) : 0;
+  const mine = profile.player_id ? registrations.find((r) => r.player_id === profile.player_id) : undefined;
+  const canRegister = day.status === "planned" && profile.player_id && (day.kind === "regular" || mine);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {day.status === "live" ? <AutoRefresh /> : null}
+      <PageHeader
+        title={`${dayTitle(t, day)} · ${day.cycles?.label ?? ""}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {day.played_on ? fmt(t.gameDays.at, { date: formatDate(day.played_on, locale), time: shortTime(day.starts_at) }) : null}
+            <Badge tone={day.status === "live" ? "success" : day.status === "planned" ? "primary" : "neutral"}>{t.gameDays.status[day.status]}</Badge>
+          </span>
+        }
+        action={
+          <>
+            <ButtonLink href="/spieltage" variant="secondary">
+              {t.common.back}
+            </ButtonLink>
+            {isAdmin && day.status === "live" ? <ButtonLink href={`/spieltage/${day.id}/leitung`}>{t.gameDays.openControl}</ButtonLink> : null}
+            {isAdmin && day.status === "planned" ? (
+              <form action={startLive}>
+                <input type="hidden" name="id" value={day.id} />
+                <ConfirmSubmitButton confirmText={t.gameDays.startConfirm} pendingText={t.common.saving}>
+                  {t.gameDays.startLive}
+                </ConfirmSubmitButton>
+              </form>
+            ) : null}
+            {day.status === "closed" && day.cycles ? (
+              <ButtonLink href={`/archiv/${day.cycles.number}/${day.number}`} variant="secondary">
+                {t.gameDays.toArchive}
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
+
+      {canRegister ? (
+        <Card className="rail">
+          <CardBody className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              {mine?.status === "in" ? `✓ ${t.gameDays.youAreIn}` : mine?.status === "out" ? t.gameDays.youAreOut : day.kind === "final" ? t.gameDays.finalInvited : ""}
+            </p>
+            <div className="flex gap-2">
+              {(["in", "out"] as const).map((status) => (
+                <form key={status} action={setMyRegistration}>
+                  <input type="hidden" name="id" value={day.id} />
+                  <input type="hidden" name="status" value={status} />
+                  <SubmitButton variant={mine?.status === status ? (status === "in" ? "primary" : "danger") : "secondary"}>
+                    {status === "in" ? (day.kind === "final" ? t.gameDays.accept : t.gameDays.imIn) : day.kind === "final" ? t.gameDays.decline : t.gameDays.imOut}
+                  </SubmitButton>
+                </form>
+              ))}
+            </div>
+          </CardBody>
+        </Card>
+      ) : day.status === "planned" && !profile.player_id ? (
+        <p className="text-sm text-muted-foreground">{t.gameDays.noPlayerLinked}</p>
+      ) : null}
+
+      {day.status === "planned" ? (
+        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={isAdmin} registrations={registrations} />
+      ) : null}
+
+      {day.status === "live" ? (
+        <>
+          <p className="text-xs text-muted-foreground">{t.gameDays.autoRefresh}</p>
+          <LiveBoard t={t} entries={entries} />
+        </>
+      ) : null}
+
+      {day.status === "closed" ? (
+        <Card className="rail">
+          <CardHeader title={t.gameDays.result} />
+          <CardBody className="pt-3">
+            <ResultList t={t} dayId={day.id} />
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {isAdmin && (day.status !== "planned" || day.kind === "final") ? <CashCard t={t} day={day} entries={entries} pot={pot} /> : null}
+
+      {isAdmin && day.status !== "closed" ? (
+        <Card className="rail">
+          <CardHeader title={t.gameDays.edit} />
+          <CardBody className="flex flex-col gap-4">
+            <EditGameDayForm t={t} id={day.id} playedOn={day.played_on ?? ""} startsAt={shortTime(day.starts_at) || "20:00"} />
+            <form action={deleteGameDay}>
+              <input type="hidden" name="id" value={day.id} />
+              <ConfirmSubmitButton variant="danger" size="sm" confirmText={t.gameDays.deleteConfirm} pendingText={t.common.saving}>
+                {t.gameDays.delete}
+              </ConfirmSubmitButton>
+            </form>
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {isAdmin && day.status === "closed" && entries.length > 0 ? (
+        <form action={reopenGameDay}>
+          <input type="hidden" name="id" value={day.id} />
+          <ConfirmSubmitButton variant="secondary" size="sm" confirmText={t.gameDays.reopenConfirm} pendingText={t.common.saving}>
+            {t.gameDays.reopen}
+          </ConfirmSubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function Registrations({
+  t,
+  dayId,
+  isFinal,
+  isAdmin,
+  registrations,
+}: {
+  t: Dictionary;
+  dayId: string;
+  isFinal: boolean;
+  isAdmin: boolean;
+  registrations: RegistrationRow[];
+}) {
+  const groups = [
+    { key: "in" as const, title: t.gameDays.in, tone: "success" as const },
+    ...(isFinal ? [{ key: "invited" as const, title: t.gameDays.invited, tone: "primary" as const }] : []),
+    { key: "out" as const, title: t.gameDays.out, tone: "neutral" as const },
+  ];
+  const list = isFinal ? [...registrations].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : registrations;
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      {groups.map((g) => {
+        const rows = list.filter((r) => r.status === g.key);
+        return (
+          <Card key={g.key} className="rail">
+            <CardHeader title={`${g.title} (${rows.length})`} />
+            <CardBody className="pt-3">
+              {rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t.gameDays.nobody}</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {rows.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-2">
+                      <span>
+                        {isFinal && r.rank ? <span className="mr-2 text-xs text-muted-foreground">{fmt(t.gameDays.rank, { n: r.rank })}</span> : null}
+                        {r.players?.nickname}
+                      </span>
+                      {isAdmin ? (
+                        <span className="flex gap-1">
+                          {(["in", "out"] as const)
+                            .filter((s) => s !== r.status)
+                            .map((s) => (
+                              <form key={s} action={setRegistrationFor}>
+                                <input type="hidden" name="id" value={dayId} />
+                                <input type="hidden" name="player_id" value={r.player_id} />
+                                <input type="hidden" name="status" value={s} />
+                                <SubmitButton size="sm" variant="ghost">
+                                  {s === "in" ? t.gameDays.setIn : t.gameDays.setOut}
+                                </SubmitButton>
+                              </form>
+                            ))}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        );
+      })}
+      {isFinal && isAdmin ? (
+        <form action={inviteNext} className="md:col-span-3">
+          <input type="hidden" name="id" value={dayId} />
+          <SubmitButton variant="secondary" pendingText={t.common.saving}>
+            {t.gameDays.inviteNext}
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("results")
+    .select("id, place, points, players(nickname)")
+    .eq("game_day_id", dayId)
+    .order("place", { ascending: true, nullsFirst: false });
+  if (!data?.length) return <EmptyState title={t.archive.noResults} />;
+  return (
+    <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      {data.map((r) => (
+        <li key={r.id} className="flex items-center gap-3">
+          <span className="w-8 text-right tabular-nums text-muted-foreground">{r.place ? `${r.place}.` : ""}</span>
+          <span className="flex-1">{r.players?.nickname}</span>
+          {r.points ? <span className="font-semibold tabular-nums">{r.points}</span> : null}
+        </li>
+      ))}
+      <li className="sm:col-span-2">
+        <Link href="/ranglisten" className="text-sm text-primary hover:underline">
+          {t.nav.rankings} →
+        </Link>
+      </li>
+    </ol>
+  );
+}
