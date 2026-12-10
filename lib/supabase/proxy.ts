@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPublishableKey, getSupabaseUrl } from "@/lib/env";
 
 /** Seiten, die ohne Login erreichbar sind. */
-const PUBLIC_PATHS = ["/login", "/registrieren", "/passwort-vergessen", "/auth", "/impressum", "/datenschutz"];
+const PUBLIC_PATHS = ["/login", "/registrieren", "/passwort-vergessen", "/auth", "/impressum", "/datenschutz", "/app-installieren"];
 /** Seiten, die eingeloggte Nutzer nicht sehen müssen. */
 const GUEST_ONLY = ["/login", "/registrieren", "/passwort-vergessen"];
 
@@ -48,7 +48,11 @@ export async function updateSession(request: NextRequest) {
     return redirectTo("/login", path !== "/" ? { next: path } : undefined);
   }
   if (isLoggedIn && matches(path, GUEST_ONLY)) {
-    return redirectTo("/");
+    // Das Token allein reicht hier nicht: Ist das Konto gelöscht, gäbe es sonst eine Schleife
+    // (Seite schickt zum Login, Login zurück zur Seite). Daher beim Server nachfragen und ggf. abmelden.
+    const { data: verified } = await supabase.auth.getUser();
+    if (verified.user) return redirectTo("/");
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   return response;

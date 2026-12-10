@@ -595,6 +595,51 @@ export const en: Dictionary = {
       },
     },
   },
+  install: {
+    title: "Get the app on your phone",
+    intro: "The poker app runs in the browser but can be added to your home screen like a real app. It then opens full screen and can receive notifications. No app store needed.",
+    iphone: {
+      title: "iPhone and iPad",
+      steps: [
+        "Open poker.gigges.cloud in Safari (not in Chrome or another app).",
+        "Tap the share icon at the bottom (iPad: top right): the square with the arrow pointing up.",
+        "Scroll down a little and choose “Add to Home Screen”.",
+        "Adjust the name if you like and tap “Add” at the top right.",
+        "From now on always start the app from the new icon on your home screen and sign in there once.",
+      ],
+      note: "On iPhone, notifications require iOS 16.4 or later and only work when the app is started from the home screen.",
+    },
+    android: {
+      title: "Android",
+      steps: [
+        "Open poker.gigges.cloud in Chrome.",
+        "Tap the menu ⋮ at the top right.",
+        "Choose “Install app” or “Add to Home screen” and confirm.",
+        "Start the app from the new icon and sign in.",
+      ],
+      note: "On Android, notifications also work directly in the browser; installing is just more convenient.",
+    },
+    push: {
+      title: "Turn on notifications",
+      steps: [
+        "In the app, tap “Profile” (bottom right).",
+        "In the “Notifications” section, tap “Switch on”.",
+        "Confirm your phone's prompt with “Allow”.",
+      ],
+      note: "The setting applies per device. Only the organisers send messages, e.g. for a new game day or a final invitation.",
+    },
+    problems: {
+      title: "Not working?",
+      items: [
+        "“Add to Home Screen” is missing: the page is not open in Safari. Copy the link and paste it into Safari.",
+        "Your profile says “blocked”: allow notifications in your phone settings for the app (iPhone: Settings > Notifications > Poker) or in Chrome's site settings.",
+        "No message arrived: check whether Do Not Disturb or a Focus is on, and switch notifications off and on again in your profile.",
+      ],
+    },
+    toProfile: "Go to profile",
+    toStart: "Go to home",
+    link: "Install app",
+  },
   placeholder: {
     title: "This area is under construction",
     stats: "Statistics, player profiles and head-to-head follow in phase 5.",

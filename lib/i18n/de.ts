@@ -593,6 +593,51 @@ export const de = {
       },
     },
   },
+  install: {
+    title: "App aufs Handy holen",
+    intro: "Die Poker-App läuft im Browser, lässt sich aber wie eine echte App auf den Home-Bildschirm legen. Dann startet sie im Vollbild, und du kannst Benachrichtigungen bekommen. Ein App-Store ist nicht nötig.",
+    iphone: {
+      title: "iPhone und iPad",
+      steps: [
+        "Die Seite poker.gigges.cloud in Safari öffnen (nicht in Chrome oder einer anderen App).",
+        "Unten (iPad: oben rechts) auf das Teilen-Symbol tippen: das Quadrat mit dem Pfeil nach oben.",
+        "Etwas nach unten scrollen und „Zum Home-Bildschirm“ wählen.",
+        "Namen bei Bedarf anpassen und oben rechts auf „Hinzufügen“ tippen.",
+        "Die App ab jetzt immer über das neue Symbol auf dem Home-Bildschirm starten und dort einmal anmelden.",
+      ],
+      note: "Benachrichtigungen gibt es auf dem iPhone nur ab iOS 16.4 und nur, wenn die App über den Home-Bildschirm gestartet wird.",
+    },
+    android: {
+      title: "Android",
+      steps: [
+        "Die Seite poker.gigges.cloud in Chrome öffnen.",
+        "Oben rechts auf das Menü ⋮ tippen.",
+        "„App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen und bestätigen.",
+        "Die App über das neue Symbol starten und anmelden.",
+      ],
+      note: "Benachrichtigungen funktionieren unter Android auch direkt im Browser; installiert ist es aber bequemer.",
+    },
+    push: {
+      title: "Benachrichtigungen einschalten",
+      steps: [
+        "In der App auf „Profil“ tippen (unten rechts).",
+        "Im Bereich „Benachrichtigungen“ auf „Einschalten“ tippen.",
+        "Die Rückfrage des Handys mit „Erlauben“ bestätigen.",
+      ],
+      note: "Die Einstellung gilt je Gerät. Nachrichten schickt nur die Spielleitung, z. B. bei einem neuen Spieltag oder einer Finale-Einladung.",
+    },
+    problems: {
+      title: "Klappt nicht?",
+      items: [
+        "„Zum Home-Bildschirm“ fehlt: Die Seite ist nicht in Safari geöffnet. Link kopieren und in Safari einfügen.",
+        "Im Profil steht „blockiert“: In den Einstellungen des Handys bei der App (iPhone: Einstellungen > Mitteilungen > Poker) oder in Chrome bei den Website-Einstellungen Benachrichtigungen erlauben.",
+        "Keine Nachricht angekommen: Prüfen, ob „Nicht stören“ oder ein Fokus aktiv ist, und im Profil einmal aus- und wieder einschalten.",
+      ],
+    },
+    toProfile: "Zum Profil",
+    toStart: "Zur Startseite",
+    link: "App installieren",
+  },
   placeholder: {
     title: "Dieser Bereich ist in Arbeit",
     stats: "Auswertungen, Spielerprofile und Head-to-Head folgen in Phase 5.",

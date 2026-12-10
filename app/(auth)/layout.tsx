@@ -17,7 +17,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       <main className="mt-8 w-full max-w-md">{children}</main>
       <footer className="mt-auto flex flex-col items-center gap-2 pt-10 text-xs text-muted-foreground">
         <Suits />
-        <div className="flex gap-4">
+        <div className="flex flex-wrap justify-center gap-4">
+          <Link href="/app-installieren" className="hover:text-foreground">
+            {t.install.link}
+          </Link>
           <Link href="/impressum" className="hover:text-foreground">
             {t.nav.imprint}
           </Link>

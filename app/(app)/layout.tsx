@@ -57,11 +57,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-12">{children}</main>
-      <footer className="hidden border-t border-border py-4 text-xs text-muted-foreground md:block">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 md:pb-12">{children}</main>
+      <footer className="border-t border-border pb-24 pt-4 text-xs text-muted-foreground md:pb-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4">
           <Suits />
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
+            <Link href="/app-installieren" className="hover:text-foreground">
+              {t.install.link}
+            </Link>
             <Link href="/impressum" className="hover:text-foreground">
               {t.nav.imprint}
             </Link>

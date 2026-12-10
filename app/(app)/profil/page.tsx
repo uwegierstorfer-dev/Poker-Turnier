@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { logout } from "@/app/(auth)/actions";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
@@ -56,6 +57,9 @@ export default async function ProfilePage() {
           <CardHeader title={t.push.title} description={t.push.description} />
           <CardBody>
             <PushSwitch publicKey={vapid.publicKey} labels={t.push.states} />
+            <Link href="/app-installieren" className="mt-3 inline-block text-sm text-primary hover:underline">
+              {t.install.title} →
+            </Link>
           </CardBody>
         </Card>
       ) : null}
