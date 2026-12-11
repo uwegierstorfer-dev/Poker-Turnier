@@ -63,7 +63,7 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
           in einem Rechenzentrum in Frankreich gespeichert. Dabei fallen Server-Protokolle an (IP-Adresse, Zeitpunkt, aufgerufene
           Seite, Browser-Angaben), die für Betrieb und Sicherheit nötig sind (Art. 6 Abs. 1 lit. f DSGVO).
         </li>
-        {/* Beim geplanten Umzug auf einen selbst betriebenen Supabase-Server (Hostinger-VPS, Düsseldorf) diesen Punkt ersetzen:
+        {/* Entscheidung 11.12.2026: Die Poker-App bleibt auf Supabase Cloud. Nur falls sie doch umzieht, beim Umzug auf einen selbst betriebenen Supabase-Server (Hostinger-VPS, Düsseldorf) diesen Punkt ersetzen:
             Datenbank und Anmeldung dann auf einem eigenen Server von Hostinger in Düsseldorf, kein Drittland-Bezug mehr;
             Abschnitte 7 (Timer) und 8 (E-Mails) entsprechend anpassen und legal.updated hochsetzen. */}
         <li>
@@ -104,11 +104,16 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         Push-Dienst als nicht mehr erreichbar meldet, werden automatisch entfernt.
       </p>
 
-      <h2>10. Passwortprüfung</h2>
+      <h2>10. Passwortprüfung und Anmeldeschutz</h2>
       <p>
         Bei Registrierung und Passwortänderung prüfen wir, ob das Passwort in bekannten Datenlecks vorkommt. Dazu werden nur die
         ersten fünf Zeichen eines Hashwerts an den Dienst „Pwned Passwords“ (haveibeenpwned.com) übermittelt, niemals das Passwort
         selbst (Art. 6 Abs. 1 lit. f DSGVO: Schutz deines Kontos).
+      </p>
+      <p>
+        Fehlgeschlagene Anmeldeversuche protokollieren wir mit eingegebener E-Mail-Adresse, Zeitpunkt und Grund (z. B. falsches
+        Passwort), um Missbrauch und Anmeldeprobleme zu erkennen (Art. 6 Abs. 1 lit. f DSGVO). Diese Einträge sieht nur der
+        Betreiber; sie werden nach 30 Tagen automatisch gelöscht.
       </p>
 
       <h2>11. Cookies und Speicher im Browser</h2>
@@ -124,6 +129,7 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         <li>Geräte für Benachrichtigungen: bis du sie abschaltest, der Push-Dienst sie als abgelaufen meldet oder das Konto gelöscht wird.</li>
         <li>Turnierergebnisse: dauerhaft als Teil der Historie, nach Löschung des Kontos ohne Verbindung zu Kontaktdaten.</li>
         <li>Änderungsprotokoll: solange es zur Nachvollziehbarkeit der Turnierverwaltung nötig ist.</li>
+        <li>Fehlgeschlagene Anmeldeversuche: 30 Tage.</li>
         <li>Server-Protokolle: nach den Fristen des Hosting-Anbieters.</li>
       </ul>
 

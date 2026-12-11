@@ -6,6 +6,8 @@ import { z } from "zod";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import { getDictionary, LOCALE_COOKIE, type Dictionary } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n";
+import { loginFailureReason } from "@/lib/login-failure-reason";
+import { logLoginFailure } from "@/lib/login-failures";
 import { passwordIssues } from "@/lib/password";
 import { pwnedCount } from "@/lib/pwned";
 import { getSiteUrl } from "@/lib/site-url";
@@ -72,11 +74,15 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.data, password });
-  if (error) return { error: translateAuthError(t, error), fields };
+  if (error) {
+    await logLoginFailure(email.data, loginFailureReason(error));
+    return { error: translateAuthError(t, error), fields };
+  }
 
   const { data: profile } = await supabase.from("profiles").select("locale, status").eq("id", data.user.id).maybeSingle();
   if (profile?.status === "blocked") {
     await supabase.auth.signOut();
+    await logLoginFailure(email.data, "blocked");
     return { error: t.auth.blocked, fields };
   }
   if (profile) await rememberLocale(profile.locale);

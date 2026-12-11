@@ -36,6 +36,12 @@ export type Database = {
         Update: { action?: string; actor_id?: string | null; at?: string; details?: NonNullable<Json>; entity?: string; entity_id?: string | null; id?: never };
         Relationships: [];
       };
+      login_failures: {
+        Row: { at: string; email: string; id: number; reason: string };
+        Insert: { at?: string; email: string; id?: never; reason: string };
+        Update: { at?: string; email?: string; id?: never; reason?: string };
+        Relationships: [];
+      };
       cycles: {
         Row: { created_at: string; ends_on: string | null; id: string; label: string; number: number; starts_on: string | null; status: CycleStatus; updated_at: string };
         Insert: { created_at?: string; ends_on?: string | null; id?: string; label: string; number: number; starts_on?: string | null; status?: CycleStatus; updated_at?: string };

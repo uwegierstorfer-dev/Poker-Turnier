@@ -101,11 +101,16 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         reports as unreachable are removed automatically.
       </p>
 
-      <h2>10. Password check</h2>
+      <h2>10. Password check and sign-in protection</h2>
       <p>
         When you register or change your password, we check whether the password appears in known data breaches. Only the first
         five characters of a hash value are sent to the &ldquo;Pwned Passwords&rdquo; service (haveibeenpwned.com), never the password
         itself (Art. 6(1)(f) GDPR: protecting your account).
+      </p>
+      <p>
+        We log failed sign-in attempts with the email address entered, the time and the reason (e.g. wrong password) to detect
+        misuse and sign-in problems (Art. 6(1)(f) GDPR). Only the operator can see these entries; they are deleted automatically
+        after 30 days.
       </p>
 
       <h2>11. Cookies and browser storage</h2>
@@ -121,6 +126,7 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         <li>Notification devices: until you switch them off, the push service reports them as expired or the account is deleted.</li>
         <li>Tournament results: permanently as part of the history, after account deletion without any link to contact details.</li>
         <li>Change log: as long as needed to trace the tournament administration.</li>
+        <li>Failed sign-in attempts: 30 days.</li>
         <li>Server logs: according to the hosting provider&apos;s retention periods.</li>
       </ul>
 
