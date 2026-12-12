@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getDictionary } from "@/lib/i18n";
 import { EditPlayerForm, MergePlayerForm } from "../forms";
 
@@ -12,7 +13,8 @@ export default async function EditPlayerPage({
   searchParams: Promise<{ hinweis?: string }>;
 }) {
   const [{ id }, { hinweis }, { supabase }, t] = await Promise.all([params, searchParams, requireAdmin(), getDictionary()]);
-  const { data: player } = await supabase.from("players").select("*").eq("id", id).maybeSingle();
+  // Notizen sind per Spaltenrecht für Browser-Schlüssel gesperrt; nach requireAdmin daher mit dem Secret Key lesen.
+  const { data: player } = await createAdminClient().from("players").select("*").eq("id", id).maybeSingle();
   if (!player) notFound();
   const [{ data: aliases }, { data: profiles }, { data: others }] = await Promise.all([
     supabase.from("player_aliases").select("alias, occurrences").eq("player_id", id).order("occurrences", { ascending: false }),
