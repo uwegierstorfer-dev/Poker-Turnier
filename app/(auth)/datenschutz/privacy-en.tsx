@@ -112,6 +112,13 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         misuse and sign-in problems (Art. 6(1)(f) GDPR). Only the operator can see these entries; they are deleted automatically
         after 30 days.
       </p>
+      <p>
+        If you set up two-factor sign-in (required for admins, optional for everyone else), Supabase&apos;s sign-in service stores
+        a secret key for your authenticator app and the times of setup and code checks. The key is shown only once during setup
+        (QR code). Your app generates the codes on your device; the app itself sends nothing to us (Art. 6(1)(f) GDPR: protecting
+        your account and the administration). The key is deleted when you remove two-factor sign-in, a super admin resets it or
+        the account is deleted.
+      </p>
 
       <h2>11. Cookies and browser storage</h2>
       <p>

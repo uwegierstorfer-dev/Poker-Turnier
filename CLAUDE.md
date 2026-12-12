@@ -30,6 +30,14 @@ Vor jedem Commit: lint, typecheck, test, build.
   schreibt nur der Server; Nutzer dürfen per Column-Grant nur first_name, last_name, nickname, phone, locale ändern.
 - Registrierung legt immer `pending` an (Trigger `private.handle_new_user`, Metadaten werden nie für Rolle/Status genutzt).
   Einladung (`inviteUserByEmail`) setzt danach serverseitig `active`.
+- **Zwei-Faktor (TOTP, Supabase MFA)**: Regeln in `lib/mfa.ts` (Tests). Pflicht für Admins: `requireUser` leitet bei
+  vorhandenem Faktor und Sitzung aal1 nach `/zwei-faktor`; Admin-Rechte (`isAdmin`) gelten nur mit aal2, ohne Faktor
+  `adminNeedsMfa` und `requireAdmin` schickt nach `/profil/zwei-faktor?pflicht=1`. In der DB verlangen `is_admin`/`is_superadmin`
+  den Claim `aal = aal2`. Login und Mail-Links (`/auth/callback`) leiten bei Faktor erst zur Code-Abfrage. Admins können ihre
+  2FA nicht selbst entfernen; Super-Admin setzt sie unter Admin > Konten zurück (`resetUserMfa`, Audit). Notfall für den
+  letzten Super-Admin: Faktor im Supabase-Dashboard (Authentication > Users) löschen.
+- Spieler-Notizen (`players.notes`) sind per Spaltenrecht nur mit Secret Key lesbar; neue Spalten in `players` für
+  `authenticated` ausdrücklich freigeben.
 - Passwortregeln `lib/password.ts` (12 Zeichen, Groß- und Kleinbuchstabe, Zahl, Sonderzeichen; Supabase gleich eingestellt) plus HIBP-Prüfung `lib/pwned.ts`.
 - SMTP-Passwort für Infomails AES-GCM-verschlüsselt (`lib/crypto.ts`, Schlüssel `SETTINGS_ENCRYPTION_KEY`) in `mail_settings`
   (RLS ohne Policies, nur Secret Key).

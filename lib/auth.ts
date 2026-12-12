@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Tables } from "@/lib/database.types";
+import { mfaGate } from "@/lib/mfa";
 import { isAdminRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,7 +26,22 @@ export const requireUser = cache(async () => {
     await supabase.auth.signOut();
     redirect("/login?hinweis=gesperrt");
   }
-  return { supabase, user, profile, isAdmin: profile.status === "active" && isAdminRole(profile.role) };
+
+  // Zwei-Faktor: Das Token hat getUser() eben beim Server geprüft; die Stufe (aal) steht in diesem Token.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const adminRole = profile.status === "active" && isAdminRole(profile.role);
+  const gate = mfaGate({ aal: aal?.currentLevel, factors: user.factors, adminRole });
+  if (gate === "challenge") redirect("/zwei-faktor");
+
+  return {
+    supabase,
+    user,
+    profile,
+    /** Admin-Rechte gelten nur mit bestätigter Zwei-Faktor-Anmeldung. */
+    isAdmin: adminRole && gate === "ok",
+    /** Admin, der die Zwei-Faktor-Anmeldung erst einrichten muss. */
+    adminNeedsMfa: gate === "setup",
+  };
 });
 
 /** Freigegebenes Mitglied; nicht freigegebene Konten landen auf der Warteseite. */
@@ -37,12 +53,13 @@ export async function requireMember() {
 
 export async function requireAdmin() {
   const ctx = await requireMember();
+  if (ctx.adminNeedsMfa) redirect("/profil/zwei-faktor?pflicht=1");
   if (!ctx.isAdmin) redirect("/");
   return ctx;
 }
 
 export async function requireSuperadmin() {
-  const ctx = await requireMember();
+  const ctx = await requireAdmin();
   if (ctx.profile.role !== "superadmin") redirect("/admin");
   return ctx;
 }

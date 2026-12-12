@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { failureNotice } from "@/lib/callback";
+import { hasVerifiedTotp } from "@/lib/mfa";
 import { getSiteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
@@ -23,12 +24,21 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, siteUrl));
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      if (hasVerifiedTotp(data.user?.factors)) {
+        return NextResponse.redirect(new URL(`/zwei-faktor?next=${encodeURIComponent(next)}`, siteUrl));
+      }
+      return NextResponse.redirect(new URL(next, siteUrl));
+    }
   } else if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     if (!error) {
       const target = type === "recovery" ? "/passwort-neu" : type === "invite" ? "/einladung" : next;
+      // Mit Zwei-Faktor-Anmeldung erst den Code abfragen, dann weiter zum Ziel (z. B. neues Passwort).
+      if (hasVerifiedTotp(data.user?.factors)) {
+        return NextResponse.redirect(new URL(`/zwei-faktor?next=${encodeURIComponent(target)}`, siteUrl));
+      }
       return NextResponse.redirect(new URL(target, siteUrl));
     }
   }

@@ -3,12 +3,13 @@ import { logout } from "@/app/(auth)/actions";
 import { BottomNav, TopNav, type NavItem } from "@/components/app-nav";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { Logo, Suits } from "@/components/logo";
+import { Alert } from "@/components/ui";
 import { displayName, requireMember } from "@/lib/auth";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const [{ profile, isAdmin }, settings, t, locale] = await Promise.all([
+  const [{ profile, isAdmin, adminNeedsMfa }, settings, t, locale] = await Promise.all([
     requireMember(),
     getAppSettings(),
     getDictionary(),
@@ -57,7 +58,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 md:pb-12">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 md:pb-12">
+        {adminNeedsMfa ? (
+          <Alert tone="warning" className="mb-6">
+            {t.mfa.adminBanner}{" "}
+            <Link href="/profil/zwei-faktor" className="font-medium underline">
+              {t.mfa.setUp} →
+            </Link>
+          </Alert>
+        ) : null}
+        {children}
+      </main>
       <footer className="border-t border-border pb-24 pt-4 text-xs text-muted-foreground md:pb-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4">
           <Suits />

@@ -7,12 +7,14 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 import { PushSwitch } from "@/components/push-switch";
 import { SubmitButton } from "@/components/submit-button";
 import { getVapidKeys } from "@/lib/env";
+import { hasVerifiedTotp } from "@/lib/mfa";
 import { setStatsVisibility } from "./actions";
 import { DeleteAccountForm } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
-  const [{ profile, supabase }, t, locale] = await Promise.all([requireMember(), getDictionary(), getLocale()]);
+  const [{ profile, supabase, user }, t, locale] = await Promise.all([requireMember(), getDictionary(), getLocale()]);
+  const mfaActive = hasVerifiedTotp(user.factors);
   const { data: player } = profile.player_id
     ? await supabase.from("players").select("id, nickname, stats_public").eq("id", profile.player_id).maybeSingle()
     : { data: null };
@@ -64,6 +66,15 @@ export default async function ProfilePage() {
           </CardBody>
         </Card>
       ) : null}
+      <Card className="rail">
+        <CardHeader title={t.mfa.title} description={t.mfa.profileHint} />
+        <CardBody className="flex flex-wrap items-center gap-3">
+          <Badge tone={mfaActive ? "success" : "neutral"}>{mfaActive ? t.mfa.statusOn : t.mfa.statusOff}</Badge>
+          <ButtonLink href="/profil/zwei-faktor" variant="secondary">
+            {mfaActive ? t.mfa.manage : t.mfa.setUp}
+          </ButtonLink>
+        </CardBody>
+      </Card>
       <Card className="rail">
         <CardHeader title={t.profile.account} />
         <CardBody className="flex flex-col gap-4 text-sm">

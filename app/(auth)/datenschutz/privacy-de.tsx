@@ -115,6 +115,14 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         Passwort), um Missbrauch und Anmeldeprobleme zu erkennen (Art. 6 Abs. 1 lit. f DSGVO). Diese Einträge sieht nur der
         Betreiber; sie werden nach 30 Tagen automatisch gelöscht.
       </p>
+      <p>
+        Wenn du die Zwei-Faktor-Anmeldung einrichtest (für Admins Pflicht, sonst freiwillig), speichert der Anmeldedienst von
+        Supabase einen geheimen Schlüssel für deine Authenticator-App sowie Zeitpunkte der Einrichtung und der Code-Abfragen.
+        Der Schlüssel wird nur beim Einrichten einmal angezeigt (QR-Code). Die Codes erzeugt deine App auf deinem Gerät; die
+        App selbst übermittelt nichts an uns (Art. 6 Abs. 1 lit. f DSGVO: Schutz deines Kontos und der Verwaltung). Der
+        Schlüssel wird gelöscht, wenn du die Zwei-Faktor-Anmeldung entfernst, ein Super-Admin sie zurücksetzt oder das Konto
+        gelöscht wird.
+      </p>
 
       <h2>11. Cookies und Speicher im Browser</h2>
       <p>

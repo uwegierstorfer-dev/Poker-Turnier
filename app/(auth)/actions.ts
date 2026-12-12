@@ -8,6 +8,7 @@ import { getDictionary, LOCALE_COOKIE, type Dictionary } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n";
 import { loginFailureReason } from "@/lib/login-failure-reason";
 import { logLoginFailure } from "@/lib/login-failures";
+import { hasVerifiedTotp } from "@/lib/mfa";
 import { passwordIssues } from "@/lib/password";
 import { pwnedCount } from "@/lib/pwned";
 import { getSiteUrl } from "@/lib/site-url";
@@ -86,7 +87,10 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
     return { error: t.auth.blocked, fields };
   }
   if (profile) await rememberLocale(profile.locale);
-  redirect(profile?.status === "pending" ? "/freigabe" : safeNextPath(str(formData, "next")));
+  const target = profile?.status === "pending" ? "/freigabe" : safeNextPath(str(formData, "next"));
+  // Mit eingerichteter Zwei-Faktor-Anmeldung folgt der Code; erst danach gilt die Sitzung voll (aal2).
+  if (hasVerifiedTotp(data.user.factors)) redirect(`/zwei-faktor?next=${encodeURIComponent(target)}`);
+  redirect(target);
 }
 
 /** Zeitpunkt und Fassung der zur Kenntnis genommenen Datenschutzerklärung (nur der Server schreibt das). */

@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
-import { Alert, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
+import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
 import { fmt, getDictionary } from "@/lib/i18n";
+import { hasVerifiedTotp } from "@/lib/mfa";
 import { assignableRoles, canManage } from "@/lib/roles";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ConfirmSubmitButton } from "@/components/submit-button";
+import { resetUserMfa } from "../../actions";
 import { EditUserForm } from "../../forms";
 
 export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,6 +15,9 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   if (!p) notFound();
   const isSelf = p.id === user.id;
   const allowed = canManage(me.role, p.role, isSelf);
+  // Faktoren stehen nur in Supabase Auth; lesen nach requireAdmin mit dem Secret Key.
+  const { data: authUser } = await createAdminClient().auth.admin.getUserById(p.id);
+  const mfaActive = hasVerifiedTotp(authUser.user?.factors);
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,6 +49,20 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
           ) : (
             <Alert tone="warning">{isSelf ? t.admin.selfHint : t.common.noAccess}</Alert>
           )}
+        </CardBody>
+      </Card>
+      <Card className="rail">
+        <CardBody className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-muted-foreground">{t.mfa.title}:</span>
+          <Badge tone={mfaActive ? "success" : "neutral"}>{mfaActive ? t.mfa.statusOn : t.mfa.statusOff}</Badge>
+          {mfaActive && me.role === "superadmin" && !isSelf ? (
+            <form action={resetUserMfa}>
+              <input type="hidden" name="id" value={p.id} />
+              <ConfirmSubmitButton variant="secondary" size="sm" confirmText={t.mfa.resetConfirm} pendingText={t.common.saving}>
+                {t.mfa.reset}
+              </ConfirmSubmitButton>
+            </form>
+          ) : null}
         </CardBody>
       </Card>
       <Card className="rail">

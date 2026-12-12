@@ -222,3 +222,22 @@ export async function updateMailSettings(_prev: FormState, formData: FormData): 
   revalidatePath("/admin/einstellungen");
   return { success: t.common.saved };
 }
+
+/**
+ * Zwei-Faktor eines anderen Kontos zurücksetzen (Handy verloren). Nur Super-Admins, nie das eigene Konto;
+ * die Person richtet danach neu ein (Admins müssen das, bevor ihre Rechte wieder gelten).
+ */
+export async function resetUserMfa(formData: FormData) {
+  const ctx = await requireSuperadmin();
+  const targetId = z.uuid().parse(String(formData.get("id") ?? ""));
+  if (targetId === ctx.user.id) return;
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: targetId });
+  if (error) throw new Error(error.message);
+  for (const f of data.factors) {
+    const { error: delError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: targetId });
+    if (delError) throw new Error(delError.message);
+  }
+  await logAudit(ctx.user.id, "user.mfa_reset", "profile", targetId, { factors: data.factors.length });
+  revalidatePath(`/admin/nutzer/${targetId}`);
+}
