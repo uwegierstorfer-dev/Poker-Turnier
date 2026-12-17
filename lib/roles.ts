@@ -6,10 +6,15 @@ import type { UserRole } from "@/lib/database.types";
  * - Superadmins dürfen alles, außer sich selbst die Rolle zu nehmen oder sich zu sperren.
  */
 
-export const ROLE_RANK: Record<UserRole, number> = { user: 0, admin: 1, superadmin: 2 };
+export const ROLE_RANK: Record<UserRole, number> = { user: 0, timer: 0, admin: 1, superadmin: 2 };
 
 export function isAdminRole(role: UserRole | null | undefined): boolean {
   return role === "admin" || role === "superadmin";
+}
+
+/** Timer-Konto: Gerät im Raum (iPad, Monitor, TV), sieht und bedient nur den Timer. */
+export function isTimerRole(role: UserRole | null | undefined): boolean {
+  return role === "timer";
 }
 
 /** Darf `actor` das Konto mit Rolle `target` bearbeiten (Status, Stammdaten)? */
@@ -22,7 +27,7 @@ export function canManage(actor: UserRole, target: UserRole, isSelf = false): bo
 
 /** Welche Rollen darf `actor` vergeben (Einladung oder Rollenwechsel)? */
 export function assignableRoles(actor: UserRole): UserRole[] {
-  if (actor === "superadmin") return ["user", "admin", "superadmin"];
+  if (actor === "superadmin") return ["user", "timer", "admin", "superadmin"];
   if (actor === "admin") return ["user"];
   return [];
 }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireTimerControl } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { getDictionary } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,7 +14,7 @@ const commands = ["start", "pause", "plus", "minus", "next", "prev", "break", "f
 const commandInput = z.object({ timer_id: z.uuid(), cmd: z.enum(commands) });
 
 export async function timerCommand(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireTimerControl();
   const { timer_id, cmd } = commandInput.parse(Object.fromEntries(formData));
   const admin = createAdminClient();
   const { data: row } = await admin.from("timers").select("*").eq("id", timer_id).maybeSingle();

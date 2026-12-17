@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Tables } from "@/lib/database.types";
 import { mfaGate } from "@/lib/mfa";
-import { isAdminRole } from "@/lib/roles";
+import { isAdminRole, isTimerRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type Profile = Tables<"profiles">;
@@ -44,10 +44,23 @@ export const requireUser = cache(async () => {
   };
 });
 
-/** Freigegebenes Mitglied; nicht freigegebene Konten landen auf der Warteseite. */
-export async function requireMember() {
+/**
+ * Freigegebenes Mitglied; nicht freigegebene Konten landen auf der Warteseite.
+ * Timer-Konten dürfen nur auf Seiten mit `allowTimer` (Timer, TV-Ansicht), sonst geht es zum Timer.
+ */
+export async function requireMember(opts: { allowTimer?: boolean } = {}) {
   const ctx = await requireUser();
   if (ctx.profile.status !== "active") redirect("/freigabe");
+  const isTimer = isTimerRole(ctx.profile.role);
+  if (isTimer && !opts.allowTimer) redirect("/timer");
+  return { ...ctx, isTimer, canControlTimer: ctx.isAdmin || isTimer };
+}
+
+/** Timer bedienen: Admins (mit Zwei-Faktor) und Timer-Konten. */
+export async function requireTimerControl() {
+  const ctx = await requireMember({ allowTimer: true });
+  if (ctx.adminNeedsMfa) redirect("/profil/zwei-faktor?pflicht=1");
+  if (!ctx.canControlTimer) redirect("/timer");
   return ctx;
 }
 

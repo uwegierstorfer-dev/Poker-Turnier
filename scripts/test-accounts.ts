@@ -3,6 +3,7 @@
  *
  *   npm run test-accounts -- create   # legt test-superadmin@ und test-pending@poker.test an
  *   npm run test-accounts -- link     # Einmal-Anmeldelink für test-superadmin@ (nur http://localhost:3010)
+ *   npm run test-accounts -- link zweites  # dasselbe für das zweite Testkonto
  *   npm run test-accounts -- delete   # löscht alle Konten mit @poker.test
  *
  * Passwörter landen nur in .test-accounts.local.
@@ -49,7 +50,9 @@ async function remove() {
 
 /** Einmal-Anmeldelink für den lokalen Browsertest, ohne das Passwort anzufassen. */
 async function link() {
-  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email: ACCOUNTS[0].email });
+  // "link zweites": Link für das zweite Testkonto (z. B. als Timer-Konto testen)
+  const account = process.argv.includes("zweites") ? ACCOUNTS[1] : ACCOUNTS[0];
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email: account.email });
   if (error) throw new Error(error.message);
   console.log(`http://localhost:3010/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink&next=/`);
 }

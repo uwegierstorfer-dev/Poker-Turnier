@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import {
   formatClock,
@@ -12,9 +12,10 @@ import {
   WARNING_MS,
   type Level,
   type TimerState,
+  type TimerView,
 } from "@/lib/timer";
 import { cn } from "@/lib/utils";
-import { playGong, playWarning, unlockSound } from "./sound";
+import { disableSound, enableSound, playGong, playWarning, soundEnabled, soundEnabledServer, subscribeSound } from "./sound";
 
 export type TimerLabels = {
   level: string;
@@ -23,6 +24,7 @@ export type TimerLabels = {
   paused: string;
   idle: string;
   finished: string;
+  waiting: string;
   ante: string;
   next: string;
   nextBreak: string;
@@ -33,10 +35,16 @@ export type TimerLabels = {
   fast: string;
 };
 
+/** Errechneter Zustand des Timers für die Steuerknöpfe darunter (z. B. "waiting" nach der Pause). */
+export const TimerViewContext = createContext<TimerView["status"] | null>(null);
+
 type Props = {
   row: TimerState & { id: string; kind: "main" | "ll" };
-  url: string;
-  anonKey: string;
+  /** Für den Uhrenabgleich mit der Serverzeit; fehlt beim Test-Timer (läuft nur im Browser). */
+  url?: string;
+  anonKey?: string;
+  /** Eigene Uhr, z. B. Zeitraffer im Test-Timer; Standard ist die Gerätezeit. */
+  clock?: () => number;
   labels: TimerLabels;
   title: string;
   note?: string;
@@ -55,15 +63,16 @@ function blinds(level: Level | undefined, labels: TimerLabels) {
 }
 
 /** Synchroner Timer: rechnet Stufe und Restzeit mit der Serverzeit; Änderungen kommen als neue Props (Realtime-Refresh). */
-export function LiveTimer({ row, url, anonKey, labels, title, note, info, variant = "card", children }: Props) {
+export function LiveTimer({ row, url, anonKey, clock, labels, title, note, info, variant = "card", children }: Props) {
   const [offset, setOffset] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  const [sound, setSound] = useState(false);
+  const [now, setNow] = useState(() => (clock ?? Date.now)());
+  const sound = useSyncExternalStore(subscribeSound, soundEnabled, soundEnabledServer);
   const last = useRef<{ index: number; status: string; warned: boolean } | null>(null);
   const state: TimerState = { ...row, levels: parseLevels(row.levels) };
 
   // Uhrenabgleich mit der Datenbankzeit (halbe Laufzeit als Korrektur)
   useEffect(() => {
+    if (!url || !anonKey) return;
     const supabase = getBrowserClient(url, anonKey);
     let alive = true;
     const sync = async () => {
@@ -81,9 +90,9 @@ export function LiveTimer({ row, url, anonKey, labels, title, note, info, varian
   }, [url, anonKey]);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
+    const timer = setInterval(() => setNow((clock ?? Date.now)()), 250);
     return () => clearInterval(timer);
-  }, []);
+  }, [clock]);
 
   const view = resolve(state, now + offset);
 
@@ -91,20 +100,30 @@ export function LiveTimer({ row, url, anonKey, labels, title, note, info, varian
   useEffect(() => {
     const prev = last.current;
     const warning = view.status === "running" && view.remainingMs <= WARNING_MS && !view.level?.break;
-    if (prev && sound) {
-      if (prev.index !== view.index && view.status === "running") playGong();
+    if (prev) {
+      // Gong bei jedem Stufenwechsel (automatisch oder per Knopf), am Ende einer Pause und beim Weiter nach der Pause.
+      if (prev.index !== view.index && view.status !== "idle") playGong();
+      else if (view.status === "waiting" && prev.status !== "waiting") playGong();
       else if (prev.status === "break" && view.status === "running") playGong();
       else if (warning && !prev.warned && prev.index === view.index) playWarning();
     }
     last.current = { index: view.index, status: view.status, warned: warning || (prev?.index === view.index && !!prev?.warned) };
-  }, [view.index, view.status, view.remainingMs, view.level, sound]);
+  }, [view.index, view.status, view.remainingMs, view.level]);
 
   const isBreakLevel = !!view.level?.break;
   const warn = view.status === "running" && view.remainingMs <= WARNING_MS;
   const number = levelNumber(state.levels, view.index);
   const toBreak = view.status !== "break" ? timeToBreak(state, view) : null;
   const statusText =
-    view.status === "paused" ? labels.paused : view.status === "idle" ? labels.idle : view.status === "finished" ? labels.finished : null;
+    view.status === "paused"
+      ? labels.paused
+      : view.status === "idle"
+        ? labels.idle
+        : view.status === "finished"
+          ? labels.finished
+          : view.status === "waiting"
+            ? labels.waiting
+            : null;
   const full = variant === "full";
 
   return (
@@ -124,7 +143,7 @@ export function LiveTimer({ row, url, anonKey, labels, title, note, info, varian
           ) : null}
           <button
             type="button"
-            onClick={() => setSound(unlockSound())}
+            onClick={() => (sound ? disableSound() : enableSound())}
             className={cn("rounded-full px-2 py-0.5 text-xs", sound ? "bg-success/15 text-success" : "bg-muted text-muted-foreground hover:text-foreground")}
           >
             {sound ? `🔔 ${labels.soundActive}` : `🔕 ${labels.soundOn}`}
@@ -141,7 +160,7 @@ export function LiveTimer({ row, url, anonKey, labels, title, note, info, varian
             "font-display font-semibold tabular-nums leading-none",
             full ? "my-4 text-[min(24cqw,38vh)]" : "my-2 text-6xl",
             warn && "text-warning",
-            (view.status === "paused" || view.status === "idle") && "opacity-60",
+            (view.status === "paused" || view.status === "idle" || view.status === "waiting") && "opacity-60",
           )}
           aria-live="off"
           suppressHydrationWarning
@@ -165,7 +184,7 @@ export function LiveTimer({ row, url, anonKey, labels, title, note, info, varian
           <span>{info}</span>
         </div>
       ) : null}
-      {children}
+      <TimerViewContext.Provider value={view.status}>{children}</TimerViewContext.Provider>
     </section>
   );
 }

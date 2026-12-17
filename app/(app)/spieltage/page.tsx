@@ -99,7 +99,9 @@ export default async function GameDaysPage() {
               </div>
             );
           })}
-          {!profile.player_id ? <p className="text-sm text-muted-foreground">{t.gameDays.noPlayerLinked}</p> : null}
+          {!profile.player_id ? (
+            <p className="text-sm text-muted-foreground">{profile.role === "user" ? t.gameDays.noPlayerLinked : t.gameDays.adminNoPlayer}</p>
+          ) : null}
         </CardBody>
       </Card>
 

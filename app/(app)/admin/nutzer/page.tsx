@@ -12,10 +12,12 @@ type Profile = Tables<"profiles">;
 
 export default async function UsersPage() {
   const [{ supabase, profile: me, user }, t, locale] = await Promise.all([requireAdmin(), getDictionary(), getLocale()]);
-  const [{ data: profiles }, { data: invitations }] = await Promise.all([
+  const [{ data: profiles }, { data: invitations }, { data: linkedPlayers }] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: false }),
     supabase.from("invitations").select("id, email, role, created_at").is("accepted_at", null).order("created_at", { ascending: false }),
+    supabase.from("players").select("id, nickname"),
   ]);
+  const playerName = new Map((linkedPlayers ?? []).map((pl) => [pl.id, pl.nickname]));
   const all = profiles ?? [];
   const pending = all.filter((p) => p.status === "pending");
   const dateFmt = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeZone: "Europe/Berlin" });
@@ -66,6 +68,18 @@ export default async function UsersPage() {
           <Badge tone={tone[p.status]}>{t.status[p.status]}</Badge>
           {p.role !== "user" ? <Badge tone="primary">{t.roles[p.role]}</Badge> : null}
         </div>
+        <p className="mt-0.5 text-sm">
+          {p.player_id ? (
+            <>
+              <span className="text-muted-foreground">{t.admin.playerName}: </span>
+              <Link href={`/admin/spieler/${p.player_id}`} className="font-medium text-primary hover:underline">
+                {playerName.get(p.player_id) ?? "?"}
+              </Link>
+            </>
+          ) : p.role === "user" ? (
+            <span className="text-muted-foreground">{t.admin.noPlayer}</span>
+          ) : null}
+        </p>
         <p className="mt-0.5 truncate text-sm text-muted-foreground">
           {p.email}
           {p.phone ? ` · ${p.phone}` : ""} · {t.admin.registered} {dateFmt.format(new Date(p.created_at))}
@@ -90,6 +104,12 @@ export default async function UsersPage() {
         <CardHeader title={t.admin.inviteTitle} description={t.admin.inviteHint} />
         <CardBody>
           <InviteForm t={t} roles={assignableRoles(me.role)} />
+          {me.role === "superadmin" ? (
+            <>
+              <p className="mt-3 text-xs text-muted-foreground">{t.admin.roleHint}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t.admin.timerRoleHint}</p>
+            </>
+          ) : null}
           {invitations?.length ? (
             <div className="mt-5 border-t border-border pt-4">
               <h3 className="text-sm font-medium">{t.admin.invitations}</h3>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { PasswordInput } from "@/components/password-input";
 import { Alert, Field, Input } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n/types";
 import { acceptInvitation, login, register, requestPasswordReset, updatePassword, type AuthState } from "./actions";
@@ -14,10 +15,10 @@ function PasswordFields({ t, labels }: { t: T; labels?: [string, string] }) {
   return (
     <>
       <Field label={labels?.[0] ?? t.password} htmlFor="password" hint={t.passwordRules}>
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
+        <PasswordInput labels={{ show: t.showPassword, hide: t.hidePassword }} id="password" name="password" autoComplete="new-password" minLength={12} required />
       </Field>
       <Field label={labels?.[1] ?? t.passwordRepeat} htmlFor="password_confirm">
-        <Input id="password_confirm" name="password_confirm" type="password" autoComplete="new-password" required />
+        <PasswordInput labels={{ show: t.showPassword, hide: t.hidePassword }} id="password_confirm" name="password_confirm" autoComplete="new-password" required />
       </Field>
     </>
   );
@@ -68,7 +69,7 @@ export function LoginForm({ t, next }: { t: T; next?: string }) {
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.fields?.email} />
       </Field>
       <Field label={t.password} htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput labels={{ show: t.showPassword, hide: t.hidePassword }} id="password" name="password" autoComplete="current-password" required />
       </Field>
       <div className="-mt-1 text-right text-sm">
         <Link href="/passwort-vergessen" className="text-primary hover:underline">

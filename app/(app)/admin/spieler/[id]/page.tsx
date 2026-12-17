@@ -18,12 +18,13 @@ export default async function EditPlayerPage({
   if (!player) notFound();
   const [{ data: aliases }, { data: profiles }, { data: others }] = await Promise.all([
     supabase.from("player_aliases").select("alias, occurrences").eq("player_id", id).order("occurrences", { ascending: false }),
-    supabase.from("profiles").select("id, email, nickname, first_name, player_id").eq("status", "active").order("email"),
+    supabase.from("profiles").select("id, email, nickname, first_name, player_id, role").eq("status", "active").order("email"),
     supabase.from("players").select("id, nickname").neq("id", id).order("nickname"),
   ]);
   const linked = (profiles ?? []).find((p) => p.player_id === id);
   const accounts = (profiles ?? [])
-    .filter((p) => !p.player_id || p.player_id === id)
+    // Nur Benutzer-Konten: Admins und Super-Admins sind reine Verwaltungskonten ohne Spieler.
+    .filter((p) => p.role === "user" && (!p.player_id || p.player_id === id))
     .map((p) => ({ id: p.id, label: `${displayName(p)} (${p.email})` }));
 
   return (

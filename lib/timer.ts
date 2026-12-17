@@ -57,7 +57,8 @@ export function duration(state: Pick<TimerState, "levels" | "fast" | "level_inde
 }
 
 export type TimerView = {
-  status: TimerStatus | "finished";
+  /** "waiting": Pause ist vorbei, der Timer wartet auf "Weiter" (wird nie gespeichert, nur errechnet). */
+  status: TimerStatus | "finished" | "waiting";
   index: number;
   remainingMs: number;
   breakRemainingMs: number;
@@ -81,20 +82,22 @@ export function resolve(state: TimerState, now: number): TimerView {
   if (state.status === "idle") return view("idle", base, state.remaining_ms ?? duration(state, base));
   if (state.status === "paused") return view("paused", base, state.remaining_ms ?? duration(state, base));
 
-  let end: number;
   if (state.status === "break") {
     const breakEnd = ms(state.break_ends_at);
     const rest = state.remaining_ms ?? duration(state, base);
     if (now < breakEnd) return view("break", base, rest, breakEnd - now);
-    end = breakEnd + rest;
-  } else {
-    end = ms(state.ends_at);
+    // Nach der Pause läuft nichts von selbst weiter: Die Turnierleitung drückt "Weiter".
+    return view("waiting", base, rest);
   }
-  if (!Number.isFinite(end)) return view("paused", base, duration(state, base));
+  const end0 = ms(state.ends_at);
+  if (!Number.isFinite(end0)) return view("paused", base, duration(state, base));
 
+  let end = end0;
   let index = base;
   while (now >= end) {
     if (index >= last) return view("finished", last, 0);
+    // Pausen-Stufe der Struktur vorbei: nächste Stufe wartet mit voller Zeit auf "Weiter".
+    if (state.levels[index]?.break) return view("waiting", index + 1, duration(state, index + 1));
     index++;
     end += duration(state, index);
   }
@@ -108,6 +111,9 @@ export function normalize(state: TimerState, now: number): TimerState {
   const v = resolve(state, now);
   if (v.status === "running" || v.status === "finished") {
     return { ...state, status: "running", level_index: v.index, ends_at: iso(now + v.remainingMs), remaining_ms: null, break_ends_at: null };
+  }
+  if (v.status === "waiting") {
+    return { ...state, status: "paused", level_index: v.index, ends_at: null, remaining_ms: v.remainingMs, break_ends_at: null };
   }
   if (v.status === "paused" || v.status === "idle") return { ...state, level_index: v.index, remaining_ms: v.remainingMs };
   return state; // laufende Pause bleibt

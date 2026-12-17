@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MailSettingsForm, OperatorForm, SettingsForm } from "../forms";
+import { boxLabel, STAT_BOXES } from "@/lib/stats-boxes";
+import { MailSettingsForm, OperatorForm, SettingsForm, StatsBoxesForm } from "../forms";
 
 export default async function SettingsPage() {
   const { profile } = await requireAdmin();
@@ -20,6 +21,15 @@ export default async function SettingsPage() {
           <SettingsForm
             t={t}
             values={{ club_name: settings.club_name, venue: settings.venue ?? "", default_locale: settings.default_locale }}
+          />
+        </CardBody>
+      </Card>
+      <Card className="rail">
+        <CardHeader title={t.admin.statsBoxes} description={t.admin.statsBoxesHint} />
+        <CardBody>
+          <StatsBoxesForm
+            t={t}
+            boxes={STAT_BOXES.map((b) => ({ key: b, label: boxLabel(t, b), visible: !settings.stats_hidden.includes(b) }))}
           />
         </CardBody>
       </Card>

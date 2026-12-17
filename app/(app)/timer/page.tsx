@@ -11,16 +11,29 @@ import { loadTimerContext, timerLabels, timerProps } from "@/lib/timer-page";
 import { createTimer } from "./actions";
 
 export default async function TimerPage() {
-  const [{ isAdmin }, t, ctx] = await Promise.all([requireMember(), getDictionary(), loadTimerContext()]);
+  const [{ isAdmin, canControlTimer, isTimer }, t, ctx] = await Promise.all([
+    requireMember({ allowTimer: true }),
+    getDictionary(),
+    loadTimerContext(),
+  ]);
   if (!ctx) {
     return (
       <div>
         <PageHeader title={t.timer.title} description={t.timer.subtitle} />
         <Card>
           <EmptyState title={t.timer.noLiveDay}>
-            <Link href="/spieltage" className="text-primary hover:underline">
-              {t.nav.gameDays} →
-            </Link>
+            <div className="flex flex-wrap justify-center gap-4">
+              {!isTimer ? (
+                <Link href="/spieltage" className="text-primary hover:underline">
+                  {t.nav.gameDays} →
+                </Link>
+              ) : null}
+              {isAdmin ? (
+                <Link href="/timer/test" className="text-primary hover:underline">
+                  {t.timer.test.open} →
+                </Link>
+              ) : null}
+            </div>
           </EmptyState>
         </Card>
       </div>
@@ -36,6 +49,11 @@ export default async function TimerPage() {
         description={`${dayTitle(t, ctx.day)} · ${ctx.day.cycles?.label ?? ""}`}
         action={
           <>
+            {isAdmin ? (
+              <ButtonLink href="/timer/test" variant="ghost">
+                {t.timer.test.open}
+              </ButtonLink>
+            ) : null}
             <ButtonLink href="/tv?ansicht=haupt" variant="secondary">
               ⛶ {t.timer.fullscreenMain}
             </ButtonLink>
@@ -63,7 +81,7 @@ export default async function TimerPage() {
             note={isFinal ? t.timer.finalNote : t.timer.mainNote}
             info={fmt(t.timer.players, { n: ctx.active, total: ctx.total })}
           >
-            {isAdmin ? <TimerControls t={t} timer={ctx.main} /> : null}
+            {canControlTimer ? <TimerControls labels={t.timer.controls} timer={{ id: ctx.main.id, kind: ctx.main.kind, status: ctx.main.status, fast: ctx.main.fast }} /> : null}
           </LiveTimer>
         ) : null}
         {ctx.ll ? (
@@ -76,7 +94,7 @@ export default async function TimerPage() {
             note={t.timer.llNote}
             info={ctx.llPlayers ? fmt(t.timer.llPlayers, { n: ctx.llPlayers }) : undefined}
           >
-            {isAdmin ? <TimerControls t={t} timer={ctx.ll} /> : null}
+            {canControlTimer ? <TimerControls labels={t.timer.controls} timer={{ id: ctx.ll.id, kind: ctx.ll.kind, status: ctx.ll.status, fast: ctx.ll.fast }} /> : null}
           </LiveTimer>
         ) : null}
       </div>

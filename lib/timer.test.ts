@@ -33,7 +33,14 @@ describe("Timer", () => {
     expect(resolve(s, T0 + 10 * MIN)).toMatchObject({ status: "running", index: 0, remainingMs: 20 * MIN });
     expect(resolve(s, T0 + 31 * MIN)).toMatchObject({ index: 1, remainingMs: 29 * MIN });
     expect(resolve(s, T0 + 61 * MIN)).toMatchObject({ index: 2, remainingMs: 19 * MIN });
-    expect(resolve(s, T0 + 200 * MIN).status).toBe("finished");
+  });
+
+  it("nach einer Pausen-Stufe wartet der Timer auf Weiter", () => {
+    let s = apply(idle, start(idle, T0));
+    expect(resolve(s, T0 + 200 * MIN)).toMatchObject({ status: "waiting", index: 3, remainingMs: 20 * MIN });
+    s = apply(s, start(s, T0 + 200 * MIN));
+    expect(resolve(s, T0 + 205 * MIN)).toMatchObject({ status: "running", index: 3, remainingMs: 15 * MIN });
+    expect(resolve(s, T0 + 300 * MIN).status).toBe("finished");
   });
 
   it("Pause hält die Restzeit, Weiter setzt sie fort", () => {
@@ -56,11 +63,14 @@ describe("Timer", () => {
     expect(resolve(s, T0).index).toBe(0);
   });
 
-  it("Tischwechsel-Pause: 20 Minuten, danach läuft die Stufe mit der Restzeit weiter", () => {
+  it("Tischwechsel-Pause: 20 Minuten, danach wartet die Stufe mit der Restzeit auf Weiter", () => {
     let s = apply(idle, start(idle, T0));
     s = apply(s, startBreak(s, T0 + 10 * MIN, 20));
     expect(resolve(s, T0 + 15 * MIN)).toMatchObject({ status: "break", index: 0, remainingMs: 20 * MIN, breakRemainingMs: 15 * MIN });
-    expect(resolve(s, T0 + 35 * MIN)).toMatchObject({ status: "running", index: 0, remainingMs: 15 * MIN });
+    expect(resolve(s, T0 + 35 * MIN)).toMatchObject({ status: "waiting", index: 0, remainingMs: 20 * MIN });
+    expect(resolve(s, T0 + 90 * MIN)).toMatchObject({ status: "waiting", index: 0, remainingMs: 20 * MIN });
+    s = apply(s, start(s, T0 + 90 * MIN));
+    expect(resolve(s, T0 + 95 * MIN)).toMatchObject({ status: "running", index: 0, remainingMs: 15 * MIN });
   });
 
   it("5-Minuten-Stufen am Lucky-Loser-Tisch: laufende Stufe höchstens 5 Minuten, folgende 5 Minuten", () => {

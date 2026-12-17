@@ -1,11 +1,12 @@
 "use client";
 
+import { PasswordInput } from "@/components/password-input";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
 import type { UserRole } from "@/lib/database.types";
 import type { Dictionary } from "@/lib/i18n/types";
-import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateUser, type FormState } from "./actions";
+import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateStatsBoxes, updateUser, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -185,7 +186,7 @@ export function MailSettingsForm({
           htmlFor="smtp_password"
           hint={hasPassword ? `${t.admin.smtpPasswordSet} ${t.admin.smtpPasswordKeep}` : undefined}
         >
-          <Input id="smtp_password" name="smtp_password" type="password" autoComplete="new-password" />
+          <PasswordInput labels={{ show: t.auth.showPassword, hide: t.auth.hidePassword }} id="smtp_password" name="smtp_password" autoComplete="new-password" />
         </Field>
         <Field label={t.admin.fromName} htmlFor="from_name">
           <Input id="from_name" name="from_name" defaultValue={values.from_name} />
@@ -200,6 +201,27 @@ export function MailSettingsForm({
       </label>
       <div>
         <SubmitButton pendingText={t.common.saving}>{t.common.save}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Häkchen = Box ist für Benutzer sichtbar. */
+export function StatsBoxesForm({ t, boxes }: { t: Dictionary; boxes: { key: string; label: string; visible: boolean }[] }) {
+  const [state, action] = useActionState(updateStatsBoxes, initial);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <Messages state={state} />
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {boxes.map((b) => (
+          <label key={b.key} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+            <input type="checkbox" name={`show_${b.key}`} defaultChecked={b.visible} className="size-4 accent-[var(--primary)]" />
+            {b.label}
+          </label>
+        ))}
+      </div>
+      <div>
+        <SubmitButton>{t.common.save}</SubmitButton>
       </div>
     </form>
   );

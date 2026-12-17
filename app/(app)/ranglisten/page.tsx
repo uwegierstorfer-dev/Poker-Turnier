@@ -7,14 +7,16 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { getCurrentCycle, getStandings } from "@/lib/standings";
+import { FinalsList } from "./finals";
 
 const TOP_CYCLE = 25;
 const TOP_ALL_TIME = 50;
 const TOP_TEN = 10;
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; alle?: string }> }) {
-  const [{ isAdmin }, t, locale, sp, cycle] = await Promise.all([requireMember(), getDictionary(), getLocale(), searchParams, getCurrentCycle()]);
+  const [{ isAdmin, supabase }, t, locale, sp, cycle] = await Promise.all([requireMember(), getDictionary(), getLocale(), searchParams, getCurrentCycle()]);
   const allTime = sp.ansicht === "allzeit";
+  const finals = sp.ansicht === "finals";
   const showAll = allTime && sp.alle === "1";
   const { rows, last } = await getStandings(allTime ? null : (cycle?.id ?? null));
   const limit = allTime ? TOP_ALL_TIME : TOP_CYCLE;
@@ -33,13 +35,14 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title={t.rankings.title}
         description={t.rankings.subtitle}
-        action={isAdmin ? <AdminExport t={t} href={allTime ? "/export/rangliste?ansicht=allzeit" : "/export/rangliste"} /> : null}
+        action={isAdmin && !finals ? <AdminExport t={t} href={allTime ? "/export/rangliste?ansicht=allzeit" : "/export/rangliste"} /> : null}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           items={[
-            { href: "/ranglisten", label: t.rankings.top25, active: !allTime },
+            { href: "/ranglisten", label: t.rankings.top25, active: !allTime && !finals },
             { href: "/ranglisten?ansicht=allzeit", label: t.rankings.allTime, active: allTime },
+            { href: "/ranglisten?ansicht=finals", label: t.rankings.finals, active: finals },
             { href: "/archiv", label: t.rankings.archive, active: false },
           ]}
         />
@@ -52,6 +55,10 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
           </Link>
         ) : null}
       </div>
+      {finals ? (
+        <FinalsList supabase={supabase} t={t} locale={locale} />
+      ) : (
+      <>
       <Card className="rail">
         <CardHeader title={title} description={description} />
         <CardBody className="px-2 pb-2 pt-3 sm:px-5">
@@ -67,6 +74,8 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
         <p>{t.rankings.tieHint}</p>
         <p>{t.rankings.trendHint}</p>
       </div>
+      </>
+      )}
     </div>
   );
 }

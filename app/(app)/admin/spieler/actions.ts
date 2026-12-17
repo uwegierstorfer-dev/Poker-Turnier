@@ -61,8 +61,9 @@ export async function updatePlayer(_prev: FormState, formData: FormData): Promis
   let account: { from: string | null; to: string | null } | undefined;
   if ((linked?.id ?? "") !== d.profile_id) {
     if (d.profile_id) {
-      const { data: target } = await admin.from("profiles").select("id, email, player_id").eq("id", d.profile_id).maybeSingle();
+      const { data: target } = await admin.from("profiles").select("id, email, player_id, role").eq("id", d.profile_id).maybeSingle();
       if (!target) return { error: t.common.error };
+      if (target.role !== "user") return { error: t.players.accountNotUser };
       if (target.player_id && target.player_id !== d.id) return { error: t.players.accountTaken };
       if (linked) await admin.from("profiles").update({ player_id: null }).eq("id", linked.id);
       const { error: linkError } = await admin.from("profiles").update({ player_id: d.id }).eq("id", target.id);

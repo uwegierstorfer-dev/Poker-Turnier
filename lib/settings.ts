@@ -15,6 +15,7 @@ const FALLBACK: AppSettings = {
   operator_email: null,
   operator_phone: null,
   default_locale: "de",
+  stats_hidden: [],
   updated_at: new Date(0).toISOString(),
   updated_by: null,
 };

@@ -2,6 +2,7 @@ import type { Dictionary } from "@/lib/i18n/types";
 import { fmt } from "@/lib/i18n/types";
 import type { Trend } from "@/lib/ranking";
 import { PlayerLink } from "@/components/player-link";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 
 export type RankingRow = {
@@ -62,12 +63,25 @@ export function RankingTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {rows.map((r, i) => {
+            const top = r.rank <= highlight;
+            // Trennlinie unter dem letzten Platz, der sich für das TopTen-Finale qualifiziert
+            const cut = highlight > 0 && top && rows[i + 1] && rows[i + 1].rank > highlight;
+            return (
+            <Fragment key={r.player_id}>
             <tr
-              key={r.player_id}
-              className={cn("border-b border-border/60 last:border-0", r.rank <= highlight && "bg-primary/5")}
+              className={cn(
+                "border-b border-border/60 last:border-0",
+                top && "bg-primary/10 shadow-[inset_4px_0_0_var(--color-primary)]",
+                cut && "border-b-0",
+              )}
             >
-              <td className={cn("px-3 py-2 text-right tabular-nums", r.rank <= 3 ? "font-semibold text-primary" : "text-muted-foreground")}>
+              <td
+                className={cn(
+                  "px-3 py-2 text-right tabular-nums",
+                  r.rank <= 3 || top ? "font-semibold text-primary" : "text-muted-foreground",
+                )}
+              >
                 {r.rank}.
               </td>
               {showTrend ? (
@@ -75,7 +89,7 @@ export function RankingTable({
                   <TrendMark t={t} dir={r.trend} diff={r.trendDiff} />
                 </td>
               ) : null}
-              <td className="px-3 py-2 font-medium">
+              <td className={cn("px-3 py-2", top ? "font-semibold" : "font-medium")}>
                 <PlayerLink id={r.player_id} name={r.nickname} />
               </td>
               <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.points}</td>
@@ -83,7 +97,20 @@ export function RankingTable({
               <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.wins}</td>
               {showGames ? <td className="hidden px-3 py-2 text-right tabular-nums text-muted-foreground sm:table-cell">{r.games}</td> : null}
             </tr>
-          ))}
+            {cut ? (
+              <tr aria-hidden="true">
+                <td colSpan={99} className="px-3 pb-1 pt-0">
+                  <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-primary">
+                    <span className="h-px flex-1 bg-primary/60" />
+                    {t.rankings.topTenCut}
+                    <span className="h-px flex-1 bg-primary/60" />
+                  </div>
+                </td>
+              </tr>
+            ) : null}
+            </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

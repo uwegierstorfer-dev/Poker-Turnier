@@ -18,12 +18,13 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   // Faktoren stehen nur in Supabase Auth; lesen nach requireAdmin mit dem Secret Key.
   const { data: authUser } = await createAdminClient().auth.admin.getUserById(p.id);
   const mfaActive = hasVerifiedTotp(authUser.user?.factors);
+  const { data: player } = p.player_id ? await supabase.from("players").select("id, nickname").eq("id", p.player_id).maybeSingle() : { data: null };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={displayName(p)}
-        description={p.email}
+        description={[p.email, player ? `${t.admin.playerName}: ${player.nickname}` : p.role === "user" ? t.admin.noPlayer : null].filter(Boolean).join(" · ")}
         action={
           <ButtonLink href="/admin/nutzer" variant="secondary">
             {t.common.back}

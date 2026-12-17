@@ -83,7 +83,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
           </CardBody>
         </Card>
       ) : day.status === "planned" && !profile.player_id ? (
-        <p className="text-sm text-muted-foreground">{t.gameDays.noPlayerLinked}</p>
+        <p className="text-sm text-muted-foreground">{profile.role === "user" ? t.gameDays.noPlayerLinked : t.gameDays.adminNoPlayer}</p>
       ) : null}
 
       {day.status === "planned" ? (

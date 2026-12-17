@@ -81,7 +81,7 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
               labels={labels}
               title={tm.kind === "ll" ? t.timer.llTimer : day.kind === "final" ? t.timer.finalTimer : t.timer.mainTimer}
             >
-              <TimerControls t={t} timer={tm} />
+              <TimerControls labels={t.timer.controls} timer={{ id: tm.id, kind: tm.kind, status: tm.status, fast: tm.fast }} />
             </LiveTimer>
           ))}
         </div>

@@ -2,13 +2,22 @@ import Link from "next/link";
 import { FullscreenButton } from "@/components/timer/fullscreen-button";
 import { LiveTimer } from "@/components/timer/live-timer";
 import { RealtimeRefresh } from "@/components/timer/realtime-refresh";
+import { TimerControls } from "@/components/timer/timer-controls";
+import { requireMember } from "@/lib/auth";
 import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { loadTimerContext, timerLabels, timerProps } from "@/lib/timer-page";
 import { cn } from "@/lib/utils";
 
 export default async function TvPage({ searchParams }: { searchParams: Promise<{ ansicht?: string }> }) {
-  const [t, ctx, { ansicht }] = await Promise.all([getDictionary(), loadTimerContext(), searchParams]);
+  const [t, ctx, { ansicht }, { canControlTimer }] = await Promise.all([
+    getDictionary(),
+    loadTimerContext(),
+    searchParams,
+    requireMember({ allowTimer: true }),
+  ]);
+  const controls = (tm: { id: string; kind: string; status: string; fast: boolean }) =>
+    canControlTimer ? <TimerControls labels={t.timer.controls} timer={{ id: tm.id, kind: tm.kind, status: tm.status, fast: tm.fast }} /> : null;
   const back = (
     <Link href="/timer" className="rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
       ← {t.timer.title}
@@ -35,7 +44,9 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
       title={`${isFinal ? t.timer.finalTimer : t.timer.mainTimer} · ${dayTitle(t, ctx.day)}`}
       note={isFinal ? t.timer.finalNote : t.timer.mainNote}
       info={fmt(t.timer.players, { n: ctx.active, total: ctx.total })}
-    />
+    >
+      {controls(ctx.main)}
+    </LiveTimer>
   );
   const ll = ctx.ll ? (
     <LiveTimer
@@ -47,7 +58,9 @@ export default async function TvPage({ searchParams }: { searchParams: Promise<{
       title={t.timer.llTimer}
       note={t.timer.llNote}
       info={ctx.llPlayers ? fmt(t.timer.llPlayers, { n: ctx.llPlayers }) : undefined}
-    />
+    >
+      {controls(ctx.ll)}
+    </LiveTimer>
   ) : null;
   return (
     <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col gap-3">

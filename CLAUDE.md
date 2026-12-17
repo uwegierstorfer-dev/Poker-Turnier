@@ -36,6 +36,9 @@ Vor jedem Commit: lint, typecheck, test, build.
   den Claim `aal = aal2`. Login und Mail-Links (`/auth/callback`) leiten bei Faktor erst zur Code-Abfrage. Admins können ihre
   2FA nicht selbst entfernen; Super-Admin setzt sie unter Admin > Konten zurück (`resetUserMfa`, Audit). Notfall für den
   letzten Super-Admin: Faktor im Supabase-Dashboard (Authentication > Users) löschen.
+- **Admins sind keine Spieler**: Nur Konten mit Rolle `user` dürfen mit einem Spieler verknüpft sein (DB-Check
+  `profiles_player_only_user`, Prüfungen in Spieler- und Kontoverwaltung). Wer als Admin mitspielt, hat ein zweites
+  Benutzer-Konto mit eigener E-Mail-Adresse und eigenem Login.
 - Spieler-Notizen (`players.notes`) sind per Spaltenrecht nur mit Secret Key lesbar; neue Spalten in `players` für
   `authenticated` ausdrücklich freigeben.
 - Passwortregeln `lib/password.ts` (12 Zeichen, Groß- und Kleinbuchstabe, Zahl, Sonderzeichen; Supabase gleich eingestellt) plus HIBP-Prüfung `lib/pwned.ts`.
@@ -51,6 +54,8 @@ Vor jedem Commit: lint, typecheck, test, build.
 - `lib/database.types.ts` nach Schemaänderungen neu erzeugen (gekürzte Fassung, Helper `Tables<>`).
 
 ## Mail-Vorlagen in Supabase (Dashboard > Authentication > Emails)
+
+Deutsche Vorlagen mit Betreffzeilen liegen in `supabase/templates/` (README dort).
 
 Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funktionieren:
 - Confirm signup: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/freigabe`
@@ -88,7 +93,14 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Browser-Client `lib/supabase/browser.ts` (URL/Key als Props). CSP `connect-src` erlaubt dafür die Supabase-Adresse (`next.config.ts`).
 - Automatik `timerAutomation` (`lib/timers-server.ts`) nach Raus/Rückgängig/Wildcard: 16 übrig → Haupttimer 20 Min. Pause,
   LL-Timer an Wildcard-Abenden; 8 übrig → Haupttimer angehalten, LL-Timer 5-Minuten-Stufen. Je Abend einmal (`auto_*`-Flags).
-- Seiten: `/timer` (alle Mitglieder, Steuerung nur Admins), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
+- Test-Timer `/timer/test` (nur Admins): läuft nur im Browser mit eigener Uhr und Zeitraffer, simuliert „16 übrig“ und
+  „8 übrig“, schreibt nichts in die DB.
+- Nach einer Pause (Tischwechsel-Pause oder Pausen-Stufe der Struktur) läuft nichts von selbst weiter: `resolve` liefert
+  `waiting`, die Steuerung zeigt „▶ Weiter“. Ton-Schalter gilt für alle Timer einer Seite (`components/timer/sound.ts`).
+- **Rolle `timer`** (nur Super-Admin vergibt sie): Konto für Geräte im Raum. `requireMember()` leitet Timer-Konten auf
+  `/timer`; nur Seiten mit `requireMember({ allowTimer: true })` (Layout, `/timer`, `/tv`) lassen sie zu. Bedienen über
+  `requireTimerControl` (Admins mit 2FA oder Timer-Konto), kein 2FA für Timer-Konten.
+- Seiten: `/timer` (alle Mitglieder, Steuerung Admins und Timer-Konten), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
   Timer zusätzlich in `/spieltage/[id]/leitung`. Töne per Web Audio erst nach Tipp auf „Ton an“.
 
 ## Auswertungen und Profile (Phase 5)
@@ -97,6 +109,9 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Altdaten haben nur Plätze mit Punkten; `place = null` heißt „dabei, ohne Punkte“ (Head-to-Head: Platz schlägt keinen Platz).
 - `players.stats_public` (Standard true): Spieler schaltet sein Profil unter `/profil` frei oder verborgen (Server-Aktion, Audit).
   Verborgen: Profil, Head-to-Head und Rekordlisten nur für ihn selbst und Admins; Ranglisten/Archiv/Zyklussieger unverändert.
+- Auswertungen: Admins blenden Boxen für Benutzer aus (`app_settings.stats_hidden`, Liste `lib/stats-boxes.ts`,
+  Admin > Einstellungen); Admins sehen alle Boxen mit Hinweis.
+- Ranglisten-Reiter „Finals“: alle abgeschlossenen Finale (`kind = final`, `closed`); Altdaten-Finals sind nicht importiert.
 - Seiten `/spieler/[id]`, `/auswertungen`, `/auswertungen/duell`. Excel-Export nur Admins (`/export/...`, `lib/excel.ts`,
   Paket write-excel-file), Druckansicht per `@media print` in `globals.css`.
 - Push (Teil B): `push_subscriptions` (je Gerät, nur Server schreibt), Service Worker `public/sw.js`, Schalter im Profil,

@@ -7,13 +7,14 @@ import { requireAdmin, requireSuperadmin } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import type { AccountStatus, UserRole } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { STAT_BOXES } from "@/lib/stats-boxes";
 import { assignableRoles, canChangeRole, canManage } from "@/lib/roles";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type FormState = { error?: string; success?: string; values?: Record<string, string> };
 
-const ROLES = ["user", "admin", "superadmin"] as const;
+const ROLES = ["user", "timer", "admin", "superadmin"] as const;
 const BAN_FOREVER = "876000h";
 
 /** Lädt Ziel-Konto und prüft, ob der angemeldete Admin es verwalten darf. */
@@ -83,6 +84,8 @@ export async function updateUser(_prev: FormState, formData: FormData): Promise<
   if (d.role !== target.role) {
     if (!canChangeRole(profile.role, target.role, d.role, target.id === user.id)) return { error: t.common.noAccess };
     if (target.role === "superadmin" && (await activeSuperadmins(admin)) <= 1) return { error: t.admin.lastSuperadmin };
+    // Spieler-Konten bleiben Benutzer; Admin-Rechte bekommt ein eigenes, zweites Konto.
+    if (d.role !== "user" && target.player_id) return { error: t.admin.linkedNoAdmin };
   }
   const changes = {
     first_name: d.first_name || null,
@@ -158,6 +161,23 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
   if (error) return { error: t.common.error };
   await logAudit(ctx.user.id, "settings.update", "app_settings", "1", parsed.data);
   revalidatePath("/", "layout");
+  return { success: t.common.saved };
+}
+
+/** Auswertungen: welche Boxen Benutzer sehen (Admins sehen immer alle). */
+export async function updateStatsBoxes(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  const t = await getDictionary();
+  const hidden = STAT_BOXES.filter((b) => formData.get(`show_${b}`) !== "on");
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("app_settings")
+    .update({ stats_hidden: hidden, updated_by: ctx.user.id, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) return { error: t.common.error };
+  await logAudit(ctx.user.id, "settings.stats_boxes", "app_settings", "1", { hidden });
+  revalidatePath("/auswertungen");
+  revalidatePath("/admin/einstellungen");
   return { success: t.common.saved };
 }
 

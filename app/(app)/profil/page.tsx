@@ -86,7 +86,7 @@ export default async function ProfilePage() {
               <Badge tone="primary">{t.roles[profile.role]}</Badge>
             </dd>
             <dt className="text-muted-foreground">{t.profile.linkedPlayer}</dt>
-            <dd>{player?.nickname ?? <span className="text-muted-foreground">{t.profile.notLinked}</span>}</dd>
+            <dd>{player?.nickname ?? <span className="text-muted-foreground">{profile.role === "user" ? t.profile.notLinked : t.profile.adminNoPlayer}</span>}</dd>
             <dt className="text-muted-foreground">{t.common.language}</dt>
             <dd>
               <LocaleSwitch locale={locale} />

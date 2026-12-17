@@ -41,6 +41,7 @@ export function timerLabels(t: Dictionary): TimerLabels {
     paused: t.timer.paused,
     idle: t.timer.idle,
     finished: t.timer.finished,
+    waiting: t.timer.waiting,
     ante: t.timer.ante,
     next: t.timer.next,
     nextBreak: t.timer.nextBreak,

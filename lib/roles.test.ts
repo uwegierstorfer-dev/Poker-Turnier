@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignableRoles, canChangeRole, canManage } from "./roles";
+import { assignableRoles, canChangeRole, canManage, isAdminRole, isTimerRole } from "./roles";
 
 describe("Rollenrechte", () => {
   it("Admins verwalten nur Benutzer", () => {
@@ -19,5 +19,12 @@ describe("Rollenrechte", () => {
   it("Admins können niemanden zum Admin machen", () => {
     expect(canChangeRole("admin", "user", "admin")).toBe(false);
     expect(canChangeRole("superadmin", "user", "admin")).toBe(true);
+  });
+  it("Timer-Konten vergibt nur der Super-Admin; Admins verwalten sie nicht", () => {
+    expect(assignableRoles("superadmin")).toContain("timer");
+    expect(assignableRoles("admin")).not.toContain("timer");
+    expect(canManage("admin", "timer")).toBe(false);
+    expect(isTimerRole("timer")).toBe(true);
+    expect(isAdminRole("timer")).toBe(false);
   });
 });
