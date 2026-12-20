@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BackButton } from "@/components/back-button";
 import { Alert } from "@/components/ui";
 import type { AppSettings } from "@/lib/settings";
 
@@ -7,6 +8,7 @@ export function LegalPage({
   draft,
   note,
   updated,
+  back,
   children,
 }: {
   title: string;
@@ -15,11 +17,16 @@ export function LegalPage({
   /** Hinweis oben, z. B. dass nur die deutsche Fassung verbindlich ist. */
   note?: string | null;
   updated?: string;
+  /** Beschriftung des Zurück-Buttons. */
+  back?: string;
   children: ReactNode;
 }) {
   return (
     <div className="rail rounded-2xl bg-card/90 p-6 sm:p-8">
-      <h1 className="font-display text-2xl font-semibold">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-semibold">{title}</h1>
+        {back ? <BackButton label={back} /> : null}
+      </div>
       {draft ? (
         <Alert tone="warning" className="mt-4">
           {draft}

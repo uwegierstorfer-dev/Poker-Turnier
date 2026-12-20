@@ -12,15 +12,23 @@ export type FormState = { error?: string; success?: string };
 
 const UNIQUE_VIOLATION = "23505";
 
-const createInput = z.object({ nickname: z.string().trim().min(1).max(60) });
+const createInput = z.object({
+  nickname: z.string().trim().min(1).max(60),
+  first_name: z.string().trim().max(60).optional().default(""),
+  last_name: z.string().trim().max(60).optional().default(""),
+});
 
 export async function createPlayer(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireAdmin();
   const t = await getDictionary();
   const parsed = createInput.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: t.players.nameRequired };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.path[0] === "nickname" ? t.players.nameRequired : t.auth.errors.tooLong };
   const admin = createAdminClient();
-  const { data, error } = await admin.from("players").insert({ nickname: parsed.data.nickname }).select("id").single();
+  const { data, error } = await admin
+    .from("players")
+    .insert({ nickname: parsed.data.nickname, first_name: parsed.data.first_name || null, last_name: parsed.data.last_name || null })
+    .select("id")
+    .single();
   if (error) return { error: error.code === UNIQUE_VIOLATION ? t.players.nameTaken : t.common.error };
   await logAudit(ctx.user.id, "player.create", "player", data.id, { nickname: parsed.data.nickname });
   revalidatePath("/", "layout");

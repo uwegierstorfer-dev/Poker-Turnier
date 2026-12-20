@@ -11,6 +11,7 @@ export default async function ImprintPage() {
   return (
     <LegalPage
       title={t.nav.imprint}
+      back={t.common.back}
       draft={operatorComplete(s) ? null : t.legal.draft}
       note={de ? null : t.legal.binding}
       updated={t.legal.updated}

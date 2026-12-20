@@ -1,4 +1,4 @@
-import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, PageHeader, ButtonLink } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
 import { getDictionary, getLocale } from "@/lib/i18n";
 
@@ -22,7 +22,13 @@ export default async function AuditLogPage() {
 
   return (
     <div>
-      <PageHeader title={t.admin.log} description={t.admin.logSubtitle} />
+      <PageHeader title={t.admin.log} description={t.admin.logSubtitle}
+        action={
+          <ButtonLink href="/admin" variant="secondary">
+            {t.common.back}
+          </ButtonLink>
+        }
+      />
       <Card className="rail overflow-x-auto">
         {entries?.length ? (
           <table className="w-full min-w-[36rem] text-left text-sm">

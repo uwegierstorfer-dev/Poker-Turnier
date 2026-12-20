@@ -15,6 +15,7 @@ export default async function PrivacyPage() {
   return (
     <LegalPage
       title={t.nav.privacy}
+      back={t.common.back}
       draft={operatorComplete(s) ? null : t.legal.draft}
       note={de ? null : t.legal.binding}
       updated={t.legal.updated}

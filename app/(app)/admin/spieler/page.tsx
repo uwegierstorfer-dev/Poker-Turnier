@@ -61,6 +61,8 @@ export default async function PlayersPage({ searchParams }: { searchParams: Prom
                 <thead>
                   <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                     <th className="px-3 py-2 font-medium">{t.players.nickname}</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">{t.players.firstName}</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">{t.players.lastName}</th>
                     <th className="px-3 py-2 text-right font-medium">{t.players.games}</th>
                     <th className="px-3 py-2 text-right font-medium">{t.players.points}</th>
                     <th className="hidden px-3 py-2 font-medium md:table-cell">{t.players.account}</th>
@@ -76,17 +78,14 @@ export default async function PlayersPage({ searchParams }: { searchParams: Prom
                           <Link href={`/admin/spieler/${p.id}`} className="font-medium text-primary hover:underline">
                             {p.nickname}
                           </Link>
-                          {[p.first_name, p.last_name].some(Boolean) ? (
-                            <span className="ml-2 text-muted-foreground">
-                              {p.first_name} {p.last_name}
-                            </span>
-                          ) : null}
                           {!p.is_active ? (
                             <Badge className="ml-2" tone="neutral">
                               {t.players.inactive}
                             </Badge>
                           ) : null}
                         </td>
+                        <td className="hidden px-3 py-2 sm:table-cell">{p.first_name ?? ""}</td>
+                        <td className="hidden px-3 py-2 sm:table-cell">{p.last_name ?? ""}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{s?.games ?? 0}</td>
                         <td className="px-3 py-2 text-right font-semibold tabular-nums">{s?.points ?? 0}</td>
                         <td className="hidden truncate px-3 py-2 text-muted-foreground md:table-cell">{accounts.get(p.id) ?? ""}</td>

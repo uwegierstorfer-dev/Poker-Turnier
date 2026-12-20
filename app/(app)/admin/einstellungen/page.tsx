@@ -1,4 +1,4 @@
-import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
+import { Card, CardBody, CardHeader, PageHeader, ButtonLink } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
@@ -15,7 +15,13 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t.admin.settings} description={t.admin.settingsSubtitle} />
+      <PageHeader title={t.admin.settings} description={t.admin.settingsSubtitle}
+        action={
+          <ButtonLink href="/admin" variant="secondary">
+            {t.common.back}
+          </ButtonLink>
+        }
+      />
       <Card className="rail">
         <CardHeader title={t.admin.settings} />
         <CardBody>

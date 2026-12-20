@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, ButtonLink } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
 import { getDictionary, getLocale } from "@/lib/i18n";
@@ -91,7 +91,13 @@ export default async function UsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t.admin.users} description={t.admin.usersSubtitle} />
+      <PageHeader title={t.admin.users} description={t.admin.usersSubtitle}
+        action={
+          <ButtonLink href="/admin" variant="secondary">
+            {t.common.back}
+          </ButtonLink>
+        }
+      />
 
       {pending.length ? (
         <Card className="rail border-warning/40">

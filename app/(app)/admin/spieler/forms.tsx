@@ -27,6 +27,12 @@ export function CreatePlayerForm({ t }: { t: Dictionary }) {
         <Field label={t.players.nickname} htmlFor="new_nickname" className="min-w-56 flex-1">
           <Input id="new_nickname" name="nickname" maxLength={60} required />
         </Field>
+        <Field label={t.players.firstName} htmlFor="new_first_name" className="min-w-44 flex-1">
+          <Input id="new_first_name" name="first_name" maxLength={60} autoComplete="off" />
+        </Field>
+        <Field label={t.players.lastName} htmlFor="new_last_name" className="min-w-44 flex-1">
+          <Input id="new_last_name" name="last_name" maxLength={60} autoComplete="off" />
+        </Field>
         <SubmitButton pendingText={t.common.saving}>{t.players.create}</SubmitButton>
       </div>
     </form>
