@@ -27,6 +27,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
           .select("*, entries(paid, rebuys, ll_played), results(count)")
           .eq("cycle_id", cycle.id)
           .neq("status", "planned")
+          .in("kind", ["regular", "final"])
           .order("number"),
         finalPot(cycle.id),
       ])

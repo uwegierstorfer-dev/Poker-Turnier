@@ -7,6 +7,7 @@ import { requireAdmin, requireSuperadmin } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import type { AccountStatus, UserRole } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { SPECIAL_TABS } from "@/lib/special-rounds";
 import { STAT_BOXES } from "@/lib/stats-boxes";
 import { assignableRoles, canChangeRole, canManage } from "@/lib/roles";
 import { getSiteUrl } from "@/lib/site-url";
@@ -177,6 +178,24 @@ export async function updateStatsBoxes(_prev: FormState, formData: FormData): Pr
   if (error) return { error: t.common.error };
   await logAudit(ctx.user.id, "settings.stats_boxes", "app_settings", "1", { hidden });
   revalidatePath("/auswertungen");
+  revalidatePath("/admin/einstellungen");
+  return { success: t.common.saved };
+}
+
+/** Ranglisten: welche Sonderrunden-Reiter (Finals, kleines Finale, Damen) Benutzer sehen. */
+export async function updateRankingTabs(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  const t = await getDictionary();
+  const hidden = SPECIAL_TABS.map((s) => s.tab).filter((tab) => formData.get(`show_${tab}`) !== "on");
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("app_settings")
+    .update({ rankings_hidden: hidden, updated_by: ctx.user.id, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) return { error: t.common.error };
+  await logAudit(ctx.user.id, "settings.ranking_tabs", "app_settings", "1", { hidden });
+  revalidatePath("/ranglisten");
+  revalidatePath("/archiv", "layout");
   revalidatePath("/admin/einstellungen");
   return { success: t.common.saved };
 }

@@ -1,5 +1,7 @@
 import { requireMember } from "@/lib/auth";
 import { isoDate, xlsxResponse } from "@/lib/excel";
+import type { Tables } from "@/lib/database.types";
+import { dayTitle } from "@/lib/game-days";
 import { getDictionary } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -31,8 +33,8 @@ export async function GET() {
       .limit(5000),
   ]);
 
-  type Day = { number: number; played_on: string | null; kind: string; cycles: { label: string } | null } | null;
-  const dayLabel = (d: Day) => (d ? `${d.cycles?.label ?? ""} · ${d.kind === "final" ? t.gameDays.final : d.number}` : "");
+  type Day = { number: number; played_on: string | null; kind: Tables<"game_days">["kind"]; cycles: { label: string } | null } | null;
+  const dayLabel = (d: Day) => (d ? `${d.cycles?.label ?? ""} · ${d.kind === "regular" ? d.number : dayTitle(t, d)}` : "");
   const byDate = <T extends { game_days: Day }>(rows: T[]) =>
     [...rows].sort((x, y) => (x.game_days?.played_on ?? "").localeCompare(y.game_days?.played_on ?? ""));
 

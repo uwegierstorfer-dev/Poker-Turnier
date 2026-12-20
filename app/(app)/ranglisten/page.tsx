@@ -2,21 +2,33 @@ import Link from "next/link";
 import { AdminExport } from "@/components/admin-export";
 import { RankingTable } from "@/components/ranking-table";
 import { Tabs } from "@/components/tabs";
-import { Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+import { SPECIAL_TABS, tabLabel } from "@/lib/special-rounds";
 import { getCurrentCycle, getStandings } from "@/lib/standings";
-import { FinalsList } from "./finals";
+import { SpecialRoundsList } from "./special-rounds";
 
 const TOP_CYCLE = 25;
 const TOP_ALL_TIME = 50;
 const TOP_TEN = 10;
 
 export default async function RankingsPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; alle?: string }> }) {
-  const [{ isAdmin, supabase }, t, locale, sp, cycle] = await Promise.all([requireMember(), getDictionary(), getLocale(), searchParams, getCurrentCycle()]);
+  const [{ isAdmin, supabase }, t, locale, sp, cycle, settings] = await Promise.all([
+    requireMember(),
+    getDictionary(),
+    getLocale(),
+    searchParams,
+    getCurrentCycle(),
+    getAppSettings(),
+  ]);
+  // Sonderrunden-Reiter: für Benutzer nur die freigegebenen, Admins sehen alle (mit Hinweis).
+  const specialTabs = SPECIAL_TABS.filter((s) => isAdmin || !settings.rankings_hidden.includes(s.tab));
+  const special = specialTabs.find((s) => s.param === sp.ansicht) ?? null;
   const allTime = sp.ansicht === "allzeit";
-  const finals = sp.ansicht === "finals";
+  const finals = special !== null;
   const showAll = allTime && sp.alle === "1";
   const { rows, last } = await getStandings(allTime ? null : (cycle?.id ?? null));
   const limit = allTime ? TOP_ALL_TIME : TOP_CYCLE;
@@ -42,7 +54,7 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
           items={[
             { href: "/ranglisten", label: t.rankings.top25, active: !allTime && !finals },
             { href: "/ranglisten?ansicht=allzeit", label: t.rankings.allTime, active: allTime },
-            { href: "/ranglisten?ansicht=finals", label: t.rankings.finals, active: finals },
+            ...specialTabs.map((s) => ({ href: `/ranglisten?ansicht=${s.param}`, label: tabLabel(t, s.tab), active: special?.tab === s.tab })),
             { href: "/archiv", label: t.rankings.archive, active: false },
           ]}
         />
@@ -55,8 +67,15 @@ export default async function RankingsPage({ searchParams }: { searchParams: Pro
           </Link>
         ) : null}
       </div>
-      {finals ? (
-        <FinalsList supabase={supabase} t={t} locale={locale} />
+      {special ? (
+        <>
+          {settings.rankings_hidden.includes(special.tab) ? (
+            <p className="mb-3">
+              <Badge tone="warning">{t.rankings.hiddenForUsers}</Badge>
+            </p>
+          ) : null}
+          <SpecialRoundsList supabase={supabase} t={t} locale={locale} kind={special.kind} />
+        </>
       ) : (
       <>
       <Card className="rail">

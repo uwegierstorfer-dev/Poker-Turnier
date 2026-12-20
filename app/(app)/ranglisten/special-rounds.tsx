@@ -4,24 +4,31 @@ import { formatDate } from "@/lib/format";
 import type { Dictionary, Locale } from "@/lib/i18n/types";
 import { fmt } from "@/lib/i18n/types";
 import type { createClient } from "@/lib/supabase/server";
+import type { SpecialKind } from "@/lib/special-rounds";
 import { cn } from "@/lib/utils";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-/** Alle abgeschlossenen TopTen-Finals, neuestes zuerst, mit Platzierungen. */
-export async function FinalsList({ supabase, t, locale }: { supabase: Db; t: Dictionary; locale: Locale }) {
+/** Alle abgeschlossenen Runden einer Art (Finale, kleines Finale, Damenrunde), neueste zuerst, mit Platzierungen. */
+export async function SpecialRoundsList({ supabase, t, locale, kind }: { supabase: Db; t: Dictionary; locale: Locale; kind: SpecialKind }) {
+  const r = t.rankings;
+  const text = {
+    final: { title: r.finalOf, empty: r.finalsEmpty, hint: r.finalsEmptyHint },
+    small_final: { title: r.smallFinalOf, empty: r.smallFinalsEmpty, hint: r.specialEmptyHint },
+    ladies: { title: r.ladiesOf, empty: r.ladiesEmpty, hint: r.specialEmptyHint },
+  }[kind];
   const { data: days } = await supabase
     .from("game_days")
     .select("id, played_on, cycles(label, number)")
-    .eq("kind", "final")
+    .eq("kind", kind)
     .eq("status", "closed");
   const finals = (days ?? []).sort((a, b) => (b.cycles?.number ?? 0) - (a.cycles?.number ?? 0));
   if (!finals.length) {
     return (
       <Card className="rail">
         <CardBody>
-          <EmptyState title={t.rankings.finalsEmpty}>{t.rankings.finalsEmptyHint}</EmptyState>
+          <EmptyState title={text.empty}>{text.hint}</EmptyState>
         </CardBody>
       </Card>
     );
@@ -42,8 +49,8 @@ export async function FinalsList({ supabase, t, locale }: { supabase: Db; t: Dic
         return (
           <Card key={f.id} className="rail">
             <CardHeader
-              title={fmt(t.rankings.finalOf, { label: f.cycles?.label ?? "" })}
-              description={f.played_on ? formatDate(f.played_on, locale) : undefined}
+              title={fmt(text.title, { label: f.cycles?.label ?? "" })}
+              description={f.played_on ? formatDate(f.played_on, locale) : t.archive.dateUnknown}
             />
             <CardBody className="pt-2">
               <ol className="space-y-1 text-sm">

@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
 import type { UserRole } from "@/lib/database.types";
 import type { Dictionary } from "@/lib/i18n/types";
-import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateStatsBoxes, updateUser, type FormState } from "./actions";
+import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateRankingTabs, updateStatsBoxes, updateUser, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -208,7 +208,24 @@ export function MailSettingsForm({
 
 /** Häkchen = Box ist für Benutzer sichtbar. */
 export function StatsBoxesForm({ t, boxes }: { t: Dictionary; boxes: { key: string; label: string; visible: boolean }[] }) {
-  const [state, action] = useActionState(updateStatsBoxes, initial);
+  return <VisibilityForm t={t} boxes={boxes} submit={updateStatsBoxes} />;
+}
+
+export function RankingTabsForm({ t, boxes }: { t: Dictionary; boxes: { key: string; label: string; visible: boolean }[] }) {
+  return <VisibilityForm t={t} boxes={boxes} submit={updateRankingTabs} />;
+}
+
+/** Häkchen-Liste „für Benutzer sichtbar“ (Auswertungs-Boxen, Ranglisten-Reiter). */
+function VisibilityForm({
+  t,
+  boxes,
+  submit,
+}: {
+  t: Dictionary;
+  boxes: { key: string; label: string; visible: boolean }[];
+  submit: (prev: FormState, formData: FormData) => Promise<FormState>;
+}) {
+  const [state, action] = useActionState(submit, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <Messages state={state} />

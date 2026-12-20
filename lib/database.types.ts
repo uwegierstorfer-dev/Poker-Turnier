@@ -6,7 +6,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 type Role = "user" | "timer" | "admin" | "superadmin";
 type Status = "pending" | "active" | "blocked";
 type CycleStatus = "planned" | "running" | "closed";
-type GameDayKind = "regular" | "final";
+type GameDayKind = "regular" | "final" | "small_final" | "ladies";
 type ResultSource = "list" | "ranking" | "live";
 type GameDayStatus = "planned" | "live" | "closed";
 type RegistrationStatus = "invited" | "in" | "out";
@@ -25,9 +25,9 @@ export type Database = {
         Relationships: [];
       };
       app_settings: {
-        Row: { club_name: string; default_locale: string; id: number; operator_city: string | null; operator_email: string | null; operator_name: string | null; operator_phone: string | null; operator_street: string | null; stats_hidden: string[]; updated_at: string; updated_by: string | null; venue: string | null };
-        Insert: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; stats_hidden?: string[]; updated_at?: string; updated_by?: string | null; venue?: string | null };
-        Update: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; stats_hidden?: string[]; updated_at?: string; updated_by?: string | null; venue?: string | null };
+        Row: { club_name: string; default_locale: string; id: number; operator_city: string | null; operator_email: string | null; operator_name: string | null; operator_phone: string | null; operator_street: string | null; stats_hidden: string[]; rankings_hidden: string[]; updated_at: string; updated_by: string | null; venue: string | null };
+        Insert: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; stats_hidden?: string[]; rankings_hidden?: string[]; updated_at?: string; updated_by?: string | null; venue?: string | null };
+        Update: { club_name?: string; default_locale?: string; id?: number; operator_city?: string | null; operator_email?: string | null; operator_name?: string | null; operator_phone?: string | null; operator_street?: string | null; stats_hidden?: string[]; rankings_hidden?: string[]; updated_at?: string; updated_by?: string | null; venue?: string | null };
         Relationships: [];
       };
       audit_log: {

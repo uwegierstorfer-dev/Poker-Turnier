@@ -3,8 +3,9 @@ import { requireAdmin } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { SPECIAL_TABS, tabLabel } from "@/lib/special-rounds";
 import { boxLabel, STAT_BOXES } from "@/lib/stats-boxes";
-import { MailSettingsForm, OperatorForm, SettingsForm, StatsBoxesForm } from "../forms";
+import { MailSettingsForm, OperatorForm, RankingTabsForm, SettingsForm, StatsBoxesForm } from "../forms";
 
 export default async function SettingsPage() {
   const { profile } = await requireAdmin();
@@ -30,6 +31,15 @@ export default async function SettingsPage() {
           <StatsBoxesForm
             t={t}
             boxes={STAT_BOXES.map((b) => ({ key: b, label: boxLabel(t, b), visible: !settings.stats_hidden.includes(b) }))}
+          />
+        </CardBody>
+      </Card>
+      <Card className="rail">
+        <CardHeader title={t.admin.rankingTabs} description={t.admin.rankingTabsHint} />
+        <CardBody>
+          <RankingTabsForm
+            t={t}
+            boxes={SPECIAL_TABS.map((s) => ({ key: s.tab, label: tabLabel(t, s.tab), visible: !settings.rankings_hidden.includes(s.tab) }))}
           />
         </CardBody>
       </Card>

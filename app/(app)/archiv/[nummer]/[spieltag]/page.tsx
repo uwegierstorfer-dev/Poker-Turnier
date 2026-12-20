@@ -6,6 +6,8 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle } from "@/lib/game-days";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+import { kindHidden } from "@/lib/special-rounds";
 import { cn } from "@/lib/utils";
 
 export default async function GameDayPage({ params }: { params: Promise<{ nummer: string; spieltag: string }> }) {
@@ -24,6 +26,7 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
     .eq("status", "closed")
     .maybeSingle();
   if (!day) notFound();
+  if (!isAdmin && kindHidden((await getAppSettings()).rankings_hidden, day.kind)) notFound();
 
   const results = [...(day.results ?? [])].sort(
     (a, b) =>

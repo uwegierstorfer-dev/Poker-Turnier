@@ -7,6 +7,8 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+import { kindHidden } from "@/lib/special-rounds";
 
 export default async function CyclePage({ params }: { params: Promise<{ nummer: string }> }) {
   const [{ supabase, isAdmin }, t, locale, { nummer }] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
@@ -15,7 +17,7 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
   const { data: cycle } = await supabase.from("cycles").select("*").eq("number", number).maybeSingle();
   if (!cycle) notFound();
 
-  const [{ data: standings }, { data: days }] = await Promise.all([
+  const [{ data: standings }, { data: allDays }, settings] = await Promise.all([
     supabase.rpc("standings", { p_cycle_id: cycle.id }),
     supabase
       .from("game_days")
@@ -23,7 +25,10 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
       .eq("cycle_id", cycle.id)
       .eq("status", "closed")
       .order("number"),
+    getAppSettings(),
   ]);
+  // Ausgeblendete Sonderrunden sehen nur Admins.
+  const days = (allDays ?? []).filter((d) => isAdmin || !kindHidden(settings.rankings_hidden, d.kind));
   const rows = (standings ?? []).filter((r) => r.points > 0);
 
   return (
@@ -54,13 +59,20 @@ export default async function CyclePage({ params }: { params: Promise<{ nummer: 
           <CardHeader title={t.archive.gameDayList} />
           <CardBody className="pt-3">
             <ul className="divide-y divide-border/60">
-              {(days ?? []).map((d) => {
+              {days.map((d) => {
                 const winners = (d.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname).filter(Boolean);
                 return (
                   <li key={d.id}>
                     <Link href={`/archiv/${cycle.number}/${d.number}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
                       <div className="min-w-0">
-                        <p className="font-medium">{dayTitle(t, d)}</p>
+                        <p className="font-medium">
+                          {dayTitle(t, d)}
+                          {kindHidden(settings.rankings_hidden, d.kind) ? (
+                            <Badge tone="warning" className="ml-2 align-middle">
+                              {t.rankings.hiddenForUsers}
+                            </Badge>
+                          ) : null}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {d.played_on ? formatDate(d.played_on, locale) : t.archive.dateUnknown}
                           {d.participants ? ` · ${d.participants} ${t.archive.participants}` : ""}

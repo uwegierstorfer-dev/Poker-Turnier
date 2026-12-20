@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { isoDate, xlsxResponse } from "@/lib/excel";
+import { dayTitle } from "@/lib/game-days";
 import { getDictionary } from "@/lib/i18n";
 
 /** Ergebnisse eines abgeschlossenen Spieltags als Excel (nur Admins). */
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!day) return new Response("Not found", { status: 404 });
   const s = t.stats;
   const rows = [...day.results].sort((a, b) => (a.place ?? 999) - (b.place ?? 999) || (a.players?.nickname ?? "").localeCompare(b.players?.nickname ?? "", "de"));
-  const title = `${day.cycles?.label ?? ""} ${day.kind === "final" ? "Finale" : `Spieltag ${day.number}`}`.trim();
+  const title = `${day.cycles?.label ?? ""} ${day.kind === "regular" ? `Spieltag ${day.number}` : dayTitle(t, day)}`.trim();
   return xlsxResponse(`${title}.xlsx`, [
     {
       sheet: title,

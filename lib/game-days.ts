@@ -8,7 +8,10 @@ export type EntryRow = Tables<"entries"> & { players: { nickname: string } | nul
 export type RegistrationRow = Tables<"registrations"> & { players: { nickname: string } | null };
 
 export function dayTitle(t: Dictionary, day: Pick<Tables<"game_days">, "kind" | "number">): string {
-  return day.kind === "final" ? t.gameDays.final : fmt(t.gameDays.gameDay, { n: day.number });
+  if (day.kind === "final") return t.gameDays.final;
+  if (day.kind === "small_final") return t.gameDays.smallFinal;
+  if (day.kind === "ladies") return t.gameDays.ladies;
+  return fmt(t.gameDays.gameDay, { n: day.number });
 }
 
 /** Spieltag mit Zyklus, Teilnahmen und Anmeldungen (Rechte über RLS: Mitglieder lesen). */
