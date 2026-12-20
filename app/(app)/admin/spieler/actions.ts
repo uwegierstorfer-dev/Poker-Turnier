@@ -54,25 +54,33 @@ export async function updatePlayer(_prev: FormState, formData: FormData): Promis
   const { data: before } = await admin.from("players").select("*").eq("id", d.id).maybeSingle();
   if (!before) return { error: t.common.error };
 
+  // Konto-Verknüpfung prüfen (ein Konto gehört höchstens zu einem Spieler)
+  const { data: linked } = await admin.from("profiles").select("id, email").eq("player_id", d.id).maybeSingle();
+  const relink = (linked?.id ?? "") !== d.profile_id;
+  const { data: target } =
+    relink && d.profile_id
+      ? await admin.from("profiles").select("id, email, player_id, role, first_name, last_name").eq("id", d.profile_id).maybeSingle()
+      : { data: null };
+  if (relink && d.profile_id) {
+    if (!target) return { error: t.common.error };
+    if (target.role !== "user") return { error: t.players.accountNotUser };
+    if (target.player_id && target.player_id !== d.id) return { error: t.players.accountTaken };
+  }
+
+  // Beim neuen Verknüpfen übernimmt der Spieler Vor- und Nachname aus dem Konto (sofern dort eingetragen).
   const changes = {
     nickname: d.nickname,
-    first_name: d.first_name || null,
-    last_name: d.last_name || null,
+    first_name: target?.first_name?.trim() || d.first_name || null,
+    last_name: target?.last_name?.trim() || d.last_name || null,
     notes: d.notes || null,
     is_active: formData.get("is_active") === "on",
   };
   const { error } = await admin.from("players").update(changes).eq("id", d.id);
   if (error) return { error: error.code === UNIQUE_VIOLATION ? t.players.nameTaken : t.common.error };
 
-  // Konto-Verknüpfung (ein Konto gehört höchstens zu einem Spieler)
-  const { data: linked } = await admin.from("profiles").select("id, email").eq("player_id", d.id).maybeSingle();
   let account: { from: string | null; to: string | null } | undefined;
-  if ((linked?.id ?? "") !== d.profile_id) {
-    if (d.profile_id) {
-      const { data: target } = await admin.from("profiles").select("id, email, player_id, role").eq("id", d.profile_id).maybeSingle();
-      if (!target) return { error: t.common.error };
-      if (target.role !== "user") return { error: t.players.accountNotUser };
-      if (target.player_id && target.player_id !== d.id) return { error: t.players.accountTaken };
+  if (relink) {
+    if (target) {
       if (linked) await admin.from("profiles").update({ player_id: null }).eq("id", linked.id);
       const { error: linkError } = await admin.from("profiles").update({ player_id: d.id }).eq("id", target.id);
       if (linkError) return { error: t.common.error };
