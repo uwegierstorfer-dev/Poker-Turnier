@@ -220,7 +220,7 @@ async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
     .order("place", { ascending: true, nullsFirst: false });
   if (!data?.length) return <EmptyState title={t.archive.noResults} />;
   return (
-    <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+    <ol className="flex max-w-lg flex-col gap-1 text-sm">
       {data.map((r) => (
         <li key={r.id} className="flex items-center gap-3">
           <span className="w-8 text-right tabular-nums text-muted-foreground">{r.place ? `${r.place}.` : ""}</span>
@@ -228,7 +228,7 @@ async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
           {r.points ? <span className="font-semibold tabular-nums">{r.points}</span> : null}
         </li>
       ))}
-      <li className="sm:col-span-2">
+      <li className="mt-2">
         <Link href="/ranglisten" className="text-sm text-primary hover:underline">
           {t.nav.rankings} →
         </Link>

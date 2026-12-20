@@ -5,6 +5,8 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle, shortTime } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+import { kindHidden } from "@/lib/special-rounds";
 import { getCurrentCycle } from "@/lib/standings";
 import { finalSelection } from "@/lib/final";
 import { FINAL_SIZE } from "@/lib/tournament";
@@ -13,11 +15,12 @@ import { TiePicker } from "./tie-picker";
 import { CreateGameDayForm } from "./forms";
 
 export default async function GameDaysPage() {
-  const [{ supabase, profile, isAdmin }, t, locale, cycle] = await Promise.all([
+  const [{ supabase, profile, isAdmin }, t, locale, cycle, settings] = await Promise.all([
     requireMember(),
     getDictionary(),
     getLocale(),
     getCurrentCycle(),
+    getAppSettings(),
   ]);
   const [{ data: open }, { data: recent }] = await Promise.all([
     supabase
@@ -39,6 +42,9 @@ export default async function GameDaysPage() {
   const finalDue = isAdmin && cycle && cycle.status === "running" && closedRegular >= 12 && !hasFinal;
   const finalSel = finalDue && cycle ? await finalSelection(cycle.id, new Set(), FINAL_SIZE) : null;
   const needsCycle = !cycle || cycle.status !== "running" || closedRegular + (open ?? []).filter((d) => d.kind === "regular" && d.cycle_id === cycle.id).length >= 12;
+
+  // Alle gespielten Tage des aktuellen Zyklus; ausgeblendete Sonderrunden nur für Admins.
+  const played = (recent ?? []).filter((d) => isAdmin || !kindHidden(settings.rankings_hidden, d.kind));
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,12 +134,12 @@ export default async function GameDaysPage() {
         </div>
       ) : null}
 
-      {recent?.length ? (
+      {played.length ? (
         <Card className="rail">
-          <CardHeader title={t.gameDays.recent} />
+          <CardHeader title={fmt(t.gameDays.recent, { label: cycle?.label ?? "" })} />
           <CardBody className="pt-3">
             <ul className="divide-y divide-border/60">
-              {recent.slice(0, 4).map((d) => {
+              {played.map((d) => {
                 const winner = (d.results ?? []).find((r) => r.place === 1)?.players?.nickname;
                 return (
                   <li key={d.id}>

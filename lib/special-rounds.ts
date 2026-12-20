@@ -5,8 +5,8 @@ type GameDayKind = Database["public"]["Tables"]["game_days"]["Row"]["kind"];
 export type SpecialKind = Exclude<GameDayKind, "regular">;
 
 /**
- * Sonderrunden als Ranglisten-Reiter. Admins blenden einzelne Reiter für Benutzer aus (app_settings.rankings_hidden);
- * ausgeblendete Runden fehlen für Benutzer auch im Archiv.
+ * Sonderrunden (Reiter Finals: je Zyklus Finale, kleines Finale, Ladies' Table nebeneinander). Admins blenden einzelne
+ * Runden für Benutzer aus (app_settings.rankings_hidden); ausgeblendete Runden fehlen für Benutzer auch im Archiv.
  */
 export const SPECIAL_TABS = [
   { tab: "finals", kind: "final", param: "finals" },
@@ -17,7 +17,7 @@ export const SPECIAL_TABS = [
 export type SpecialTab = (typeof SPECIAL_TABS)[number]["tab"];
 
 export function tabLabel(t: Dictionary, tab: SpecialTab): string {
-  return { finals: t.rankings.finals, small_finals: t.rankings.smallFinals, ladies: t.rankings.ladies }[tab];
+  return { finals: t.gameDays.final, small_finals: t.gameDays.smallFinal, ladies: t.gameDays.ladies }[tab];
 }
 
 /** Für Benutzer ausgeblendet? Reguläre Spieltage sind nie ausgeblendet. */

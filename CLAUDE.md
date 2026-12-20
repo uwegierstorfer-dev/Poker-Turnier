@@ -112,10 +112,10 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Verborgen: Profil, Head-to-Head und Rekordlisten nur für ihn selbst und Admins; Ranglisten/Archiv/Zyklussieger unverändert.
 - Auswertungen: Admins blenden Boxen für Benutzer aus (`app_settings.stats_hidden`, Liste `lib/stats-boxes.ts`,
   Admin > Einstellungen); Admins sehen alle Boxen mit Hinweis.
-- Sonderrunden `game_days.kind`: `final` (Nr. 13), `small_final` (kleines Finale, Nr. 14), `ladies` (Damenrunde, Nr. 15); zählen nie
-  für Ranglisten/Statistik. Ranglisten-Reiter Finals, Kleines Finale, Damen (`lib/special-rounds.ts`, `ranglisten/special-rounds.tsx`);
-  Admins blenden Reiter für Benutzer aus (`app_settings.rankings_hidden`, Admin > Einstellungen), ausgeblendete Runden fehlen dann
-  auch im Archiv. Altdaten aus „JahresÜbersicht“: `Analyse/skripte/sonderrunden.py` → `Analyse/import/sonderrunden.json` →
+- Sonderrunden `game_days.kind`: `final` (Nr. 13), `small_final` (kleines Finale, Nr. 14), `ladies` („Ladies' Table“, Nr. 15); zählen nie
+  für Ranglisten/Statistik. Ranglisten-Reiter Finals zeigt je Zyklus die drei Runden nebeneinander (`lib/special-rounds.ts`,
+  `ranglisten/special-rounds.tsx`); Admins blenden Runden für Benutzer aus (`app_settings.rankings_hidden`, Admin > Einstellungen),
+  ausgeblendete Runden fehlen dann auch im Archiv und in der Spieltagsliste. Altdaten aus „JahresÜbersicht“: `Analyse/skripte/sonderrunden.py` → `Analyse/import/sonderrunden.json` →
   `npm run import:sonderrunden` (wiederholbar, live erfasste Runden bleiben unberührt; Finale 2019 ist in der Excel leer).
 - Seiten `/spieler/[id]`, `/auswertungen`, `/auswertungen/duell`. Excel-Export nur Admins (`/export/...`, `lib/excel.ts`,
   Paket write-excel-file), Druckansicht per `@media print` in `globals.css`.
