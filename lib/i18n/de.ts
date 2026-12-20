@@ -317,6 +317,8 @@ export const de = {
     gameDay: "{n}. Spieltag",
     final: "TopTen-Finale",
     smallFinal: "Kleines Finale",
+    prevDay: "Vorheriger Spieltag",
+    nextDay: "Nächster Spieltag",
     ladies: "Ladies' Table",
     upcoming: "Anstehend und live",
     noUpcoming: "Zurzeit ist kein Spieltag geplant.",

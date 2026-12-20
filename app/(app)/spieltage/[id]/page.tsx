@@ -1,13 +1,15 @@
-import { PlayerLink } from "@/components/player-link";
-import Link from "next/link";
+import { AdminExport } from "@/components/admin-export";
+import { DAY_RESULT_COLUMNS, DayResults, sortResults, type DayResult } from "@/components/day-results";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
-import { Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle, finalPot, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
+import { getAppSettings } from "@/lib/settings";
+import { kindHidden } from "@/lib/special-rounds";
 import { createClient } from "@/lib/supabase/server";
 import { deleteGameDay, inviteNext, reopenGameDay, setMyRegistration, setRegistrationFor, startLive } from "../actions";
 import { finalSelection } from "@/lib/final";
@@ -26,6 +28,20 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
     isAdmin && day.kind === "final" && day.status !== "closed"
       ? await finalSelection(day.cycle_id, new Set(registrations.map((r) => r.player_id)), 1)
       : null;
+  const supabase = await createClient();
+  const [{ data: cycleDays }, settings, { data: resultRows }] = await Promise.all([
+    supabase.from("game_days").select("id, number, kind").eq("cycle_id", day.cycle_id).order("number"),
+    getAppSettings(),
+    day.status === "closed"
+      ? supabase.from("results").select(DAY_RESULT_COLUMNS).eq("game_day_id", day.id)
+      : Promise.resolve({ data: [] as DayResult[] }),
+  ]);
+  // Blättern im Zyklus: vorheriger und nächster Spieltag (ausgeblendete Sonderrunden nur für Admins).
+  const order = (cycleDays ?? []).filter((d) => d.id === day.id || isAdmin || !kindHidden(settings.rankings_hidden, d.kind));
+  const pos = order.findIndex((d) => d.id === day.id);
+  const prev = pos > 0 ? order[pos - 1] : null;
+  const next = pos >= 0 && pos < order.length - 1 ? order[pos + 1] : null;
+  const results = sortResults((resultRows ?? []) as DayResult[], locale);
   const mine = profile.player_id ? registrations.find((r) => r.player_id === profile.player_id) : undefined;
   const canRegister = day.status === "planned" && profile.player_id && (day.kind === "regular" || mine);
 
@@ -36,12 +52,19 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
         title={`${dayTitle(t, day)} · ${day.cycles?.label ?? ""}`}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {day.played_on ? fmt(t.gameDays.at, { date: formatDate(day.played_on, locale), time: shortTime(day.starts_at) }) : null}
+            {day.played_on
+              ? day.starts_at && day.status !== "closed"
+                ? fmt(t.gameDays.at, { date: formatDate(day.played_on, locale), time: shortTime(day.starts_at) })
+                : formatDate(day.played_on, locale)
+              : null}
+            {day.status === "closed" && day.participants ? <span>· {day.participants} {t.archive.participants}</span> : null}
+            {day.status === "closed" && day.wildcard ? <span>· {t.archive.wildcard}</span> : null}
             <Badge tone={day.status === "live" ? "success" : day.status === "planned" ? "primary" : "neutral"}>{t.gameDays.status[day.status]}</Badge>
           </span>
         }
         action={
           <>
+            {isAdmin && day.status === "closed" ? <AdminExport t={t} href={`/export/spieltag/${day.id}`} /> : null}
             <ButtonLink href="/spieltage" variant="secondary">
               {t.common.back}
             </ButtonLink>
@@ -62,6 +85,23 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
           </>
         }
       />
+
+      {prev || next ? (
+        <nav className="-mt-2 flex items-center justify-between gap-3 print:hidden">
+          {prev ? (
+            <ButtonLink href={`/spieltage/${prev.id}`} variant="ghost" aria-label={t.gameDays.prevDay}>
+              ← {dayTitle(t, prev)}
+            </ButtonLink>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <ButtonLink href={`/spieltage/${next.id}`} variant="ghost" aria-label={t.gameDays.nextDay}>
+              {dayTitle(t, next)} →
+            </ButtonLink>
+          ) : null}
+        </nav>
+      ) : null}
 
       {canRegister ? (
         <Card className="rail">
@@ -97,14 +137,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
         </>
       ) : null}
 
-      {day.status === "closed" ? (
-        <Card className="rail">
-          <CardHeader title={t.gameDays.result} />
-          <CardBody className="pt-3">
-            <ResultList t={t} dayId={day.id} />
-          </CardBody>
-        </Card>
-      ) : null}
+      {day.status === "closed" ? <DayResults t={t} results={results} /> : null}
 
       {isAdmin && (day.status !== "planned" || day.kind === "final") ? <CashCard t={t} day={day} entries={entries} pot={pot} /> : null}
 
@@ -208,31 +241,5 @@ function Registrations({
         </form>
       ) : null}
     </div>
-  );
-}
-
-async function ResultList({ t, dayId }: { t: Dictionary; dayId: string }) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("results")
-    .select("id, place, points, player_id, players(nickname)")
-    .eq("game_day_id", dayId)
-    .order("place", { ascending: true, nullsFirst: false });
-  if (!data?.length) return <EmptyState title={t.archive.noResults} />;
-  return (
-    <ol className="flex max-w-lg flex-col gap-1 text-sm">
-      {data.map((r) => (
-        <li key={r.id} className="flex items-center gap-3">
-          <span className="w-8 text-right tabular-nums text-muted-foreground">{r.place ? `${r.place}.` : ""}</span>
-          <PlayerLink id={r.player_id} name={r.players?.nickname ?? "?"} className="flex-1" />
-          {r.points ? <span className="font-semibold tabular-nums">{r.points}</span> : null}
-        </li>
-      ))}
-      <li className="mt-2">
-        <Link href="/ranglisten" className="text-sm text-primary hover:underline">
-          {t.nav.rankings} →
-        </Link>
-      </li>
-    </ol>
   );
 }

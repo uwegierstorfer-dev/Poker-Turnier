@@ -319,6 +319,8 @@ export const en: Dictionary = {
     gameDay: "Game day {n}",
     final: "Top Ten final",
     smallFinal: "Small final",
+    prevDay: "Previous game day",
+    nextDay: "Next game day",
     ladies: "Ladies' Table",
     upcoming: "Upcoming and live",
     noUpcoming: "No game day is scheduled right now.",

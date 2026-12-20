@@ -140,17 +140,18 @@ export default async function GameDaysPage() {
           <CardBody className="pt-3">
             <ul className="divide-y divide-border/60">
               {played.map((d) => {
-                const winner = (d.results ?? []).find((r) => r.place === 1)?.players?.nickname;
+                const winners = (d.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname).filter(Boolean);
                 return (
                   <li key={d.id}>
                     <Link href={`/spieltage/${d.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
-                      <span>
-                        <span className="font-medium">{dayTitle(t, d)}</span>
-                        <span className="ml-2 text-sm text-muted-foreground">
-                          {d.played_on ? formatDate(d.played_on, locale) : ""}
-                        </span>
-                      </span>
-                      {winner ? <span className="truncate text-sm">🏆 {winner}</span> : null}
+                      <div className="min-w-0">
+                        <p className="font-medium">{dayTitle(t, d)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {d.played_on ? formatDate(d.played_on, locale) : t.archive.dateUnknown}
+                          {d.participants ? ` · ${d.participants} ${t.archive.participants}` : ""}
+                        </p>
+                      </div>
+                      {winners.length ? <span className="truncate text-sm">🏆 {winners.join(", ")}</span> : null}
                     </Link>
                   </li>
                 );
