@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireMember } from "@/lib/auth";
+import { cycleRange } from "@/lib/cycle-range";
+import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { pointsFor } from "@/lib/points";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -112,14 +114,59 @@ export async function updateGameDay(_prev: FormState, formData: FormData): Promi
   const t = await getDictionary();
   const parsed = updateInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: t.gameDays.errors.date };
+  const day = await loadDay(parsed.data.id);
+  // Abgeschlossene Spieltage nur über updateClosedDate (Super-Admins).
+  if (!day || day.status === "closed") return { error: t.common.noAccess };
   const admin = createAdminClient();
   const { error } = await admin
     .from("game_days")
     .update({ played_on: parsed.data.played_on, starts_at: parsed.data.starts_at })
-    .eq("id", parsed.data.id);
+    .eq("id", parsed.data.id)
+    .neq("status", "closed");
   if (error) return { error: t.common.error };
   await logAudit(ctx.user.id, "gameday.update", "game_day", parsed.data.id, { played_on: parsed.data.played_on, starts_at: parsed.data.starts_at });
   refresh(parsed.data.id);
+  return { success: t.common.saved };
+}
+
+const closedDateInput = z.object({ id, played_on: z.iso.date() });
+
+/** Datum eines abgeschlossenen Spieltags ändern: nur Super-Admins, immer mit altem und neuem Datum im Protokoll. */
+export async function updateClosedDate(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireAdmin();
+  const t = await getDictionary();
+  if (ctx.profile.role !== "superadmin") return { error: t.common.noAccess };
+  const parsed = closedDateInput.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: t.gameDays.errors.date };
+  const { played_on } = parsed.data;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+  if (played_on > today) return { error: t.gameDays.errors.futureDate };
+  const day = await loadDay(parsed.data.id);
+  if (!day || day.status !== "closed") return { error: t.common.error };
+  if (day.played_on === played_on) return { success: t.common.saved };
+
+  const admin = createAdminClient();
+  const [{ data: cycle }, { data: regular }] = await Promise.all([
+    admin.from("cycles").select("starts_on, ends_on").eq("id", day.cycle_id).single(),
+    admin.from("game_days").select("id, played_on").eq("cycle_id", day.cycle_id).eq("kind", "regular").eq("status", "closed"),
+  ]);
+  const { error } = await admin.from("game_days").update({ played_on }).eq("id", day.id).eq("status", "closed");
+  if (error) return { error: t.common.error };
+  await logAudit(ctx.user.id, "gameday.date", "game_day", day.id, {
+    day: `${day.cycles?.label ?? ""} · ${dayTitle(t, day)}`,
+    from: day.played_on,
+    to: played_on,
+  });
+
+  // Zeitraum des Zyklus (Archiv) mitziehen.
+  if (cycle) {
+    const range =
+      day.kind === "regular"
+        ? cycleRange(cycle, (regular ?? []).map((d) => d.played_on), (regular ?? []).map((d) => (d.id === day.id ? played_on : d.played_on)))
+        : { ...cycle, ends_on: day.kind === "final" && day.played_on && cycle.ends_on === day.played_on ? played_on : cycle.ends_on };
+    if (range.starts_on !== cycle.starts_on || range.ends_on !== cycle.ends_on) await admin.from("cycles").update(range).eq("id", day.cycle_id);
+  }
+  refresh(day.id);
   return { success: t.common.saved };
 }
 

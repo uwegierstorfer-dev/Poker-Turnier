@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert, Field, Input, Select } from "@/components/ui";
+import { Alert, Card, CardBody, CardHeader, Field, Input, Select } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n/types";
-import { addEntry, createGameDay, updateGameDay, type FormState } from "./actions";
+import { addEntry, createGameDay, updateClosedDate, updateGameDay, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -62,6 +62,30 @@ export function EditGameDayForm({ t, id, playedOn, startsAt }: { t: Dictionary; 
         </SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Datum eines abgeschlossenen Spieltags (nur für Super-Admins einblenden). */
+export function ClosedDateCard({ t, id, playedOn }: { t: Dictionary; id: string; playedOn: string | null }) {
+  const [state, action] = useActionState(updateClosedDate, initial);
+  return (
+    <Card className="rail print:hidden">
+      <CardHeader title={t.gameDays.editDate} description={t.gameDays.editDateHint} />
+      <CardBody>
+        <form action={action} className="flex flex-col gap-3" noValidate>
+          <Messages state={state} />
+          <input type="hidden" name="id" value={id} />
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={t.gameDays.date} htmlFor="closed_played_on" className="w-48">
+              <Input key={playedOn} id="closed_played_on" name="played_on" type="date" required defaultValue={playedOn ?? ""} />
+            </Field>
+            <SubmitButton variant="secondary" pendingText={t.common.saving}>
+              {t.common.save}
+            </SubmitButton>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }
 

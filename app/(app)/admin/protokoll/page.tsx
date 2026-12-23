@@ -1,5 +1,6 @@
 import { Card, EmptyState, PageHeader, ButtonLink } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
 import { getDictionary, getLocale } from "@/lib/i18n";
 
 export default async function AuditLogPage() {
@@ -17,6 +18,9 @@ export default async function AuditLogPage() {
   const label = (action: string) => (t.audit as Record<string, string>)[action] ?? action;
   const subject = (details: unknown) => {
     const d = details as Record<string, unknown> | null;
+    // Datumsänderung eines Spieltags: Spieltag, altes und neues Datum
+    if (typeof d?.day === "string" && typeof d.to === "string")
+      return `${d.day}: ${typeof d.from === "string" ? formatDate(d.from, locale) : t.archive.dateUnknown} → ${formatDate(d.to, locale)}`;
     return typeof d?.email === "string" ? d.email : "";
   };
 

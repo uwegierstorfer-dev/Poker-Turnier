@@ -79,6 +79,8 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
 - `registrations` (in/out, Finale: invited mit `rank`), `entries` (Tisch, bezahlt, Re-Buys, `out_seq` = Ausscheide-Reihenfolge,
   Lucky Loser). Plätze rechnet `computePlaces` aus `out_seq`; der Wildcard-Gewinner steigt mit gelöschtem `out_seq` wieder ein.
 - Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Finale 25/20/15/10/5×6; Auszahlungen auf 5 €, Platz 1 gleicht aus).
+- Datum abgeschlossener Spieltage ändern nur Super-Admins (`updateClosedDate`, Spieltag- und Archivseite), Protokoll `gameday.date`
+  mit altem und neuem Datum; der Zeitraum des Zyklus zieht mit (`lib/cycle-range.ts`).
 - Abschluss schreibt `results` (source live) und Punkte; Wiederöffnen löscht nur die Live-Ergebnisse dieses Tages.
 - Seiten: `/spieltage`, `/spieltage/[id]` (Anmeldung, Live-Stand mit Auto-Refresh 5 s), `/spieltage/[id]/leitung` (Admin, Tablet),
   `/admin/kasse`. Kasse nur für Admins.

@@ -17,7 +17,7 @@ import { finalSelection } from "@/lib/final";
 import { LiveBoard } from "../board";
 import { TiePicker } from "../tie-picker";
 import { CashCard } from "../cash-card";
-import { EditGameDayForm } from "../forms";
+import { ClosedDateCard, EditGameDayForm } from "../forms";
 
 export default async function GameDayDetail({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, { profile, isAdmin }, t, locale] = await Promise.all([params, requireMember(), getDictionary(), getLocale()]);
@@ -141,6 +141,8 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
       {day.status === "closed" ? <DayResults t={t} results={results} /> : null}
 
       {isAdmin && (day.status !== "planned" || day.kind === "final") ? <CashCard t={t} day={day} cash={cash} /> : null}
+
+      {isAdmin && profile.role === "superadmin" && day.status === "closed" ? <ClosedDateCard t={t} id={day.id} playedOn={day.played_on} /> : null}
 
       {isAdmin && day.status !== "closed" ? (
         <Card className="rail">

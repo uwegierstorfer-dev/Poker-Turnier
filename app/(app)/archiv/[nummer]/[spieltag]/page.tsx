@@ -1,6 +1,7 @@
 import { AdminExport } from "@/components/admin-export";
 import { DayResults, sortResults } from "@/components/day-results";
 import { notFound } from "next/navigation";
+import { ClosedDateCard } from "@/app/(app)/spieltage/forms";
 import { ButtonLink, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
@@ -10,7 +11,7 @@ import { getAppSettings } from "@/lib/settings";
 import { kindHidden } from "@/lib/special-rounds";
 
 export default async function GameDayPage({ params }: { params: Promise<{ nummer: string; spieltag: string }> }) {
-  const [{ supabase, isAdmin }, t, locale, p] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
+  const [{ supabase, profile, isAdmin }, t, locale, p] = await Promise.all([requireMember(), getDictionary(), getLocale(), params]);
   const cycleNo = Number(p.nummer);
   const dayNo = Number(p.spieltag);
   if (!Number.isInteger(cycleNo) || !Number.isInteger(dayNo)) notFound();
@@ -49,6 +50,7 @@ export default async function GameDayPage({ params }: { params: Promise<{ nummer
         }
       />
       <DayResults t={t} results={results} />
+      {isAdmin && profile.role === "superadmin" ? <ClosedDateCard t={t} id={day.id} playedOn={day.played_on} /> : null}
     </div>
   );
 }
