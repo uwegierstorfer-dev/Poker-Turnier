@@ -78,15 +78,15 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   `rebuy_fee`, `wildcard_fee` (20/5/20/10 €, Finale 0). Archiv, Ranglisten-Trend und Startseite zeigen nur `closed`.
 - `registrations` (in/out, Finale: invited mit `rank`), `entries` (Tisch, bezahlt, Re-Buys, `out_seq` = Ausscheide-Reihenfolge,
   Lucky Loser). Plätze rechnet `computePlaces` aus `out_seq`; der Wildcard-Gewinner steigt mit gelöschtem `out_seq` wieder ein.
-- Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Finale 25/20/15/10/5×6; Auszahlungen auf 5 €, Platz 1 gleicht aus).
+- Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Auszahlungen auf 5 €, Platz 1 gleicht aus).
 - Datum abgeschlossener Spieltage ändern nur Super-Admins (`updateClosedDate`, Spieltag- und Archivseite), Protokoll `gameday.date`
   mit altem und neuem Datum; der Zeitraum des Zyklus zieht mit (`lib/cycle-range.ts`).
 - Abschluss schreibt `results` (source live) und Punkte; Wiederöffnen löscht nur die Live-Ergebnisse dieses Tages.
 - Seiten: `/spieltage`, `/spieltage/[id]` (Anmeldung, Live-Stand mit Auto-Refresh 5 s), `/spieltage/[id]/leitung` (Admin, Tablet),
   `/admin/kasse`. Kasse nur für Admins.
-- **Kasse** (`lib/cash.ts`, Rechnung `gameDayCash`): Werte je Zyklus in `cycle_cash` (Gebühren, Standard-Ausgaben, % Platz 1 bis 4);
+- **Kasse** (`lib/cash.ts`, Rechnung `gameDayCash`): Werte je Zyklus in `cycle_cash` (Gebühren, Standard-Ausgaben, % Platz 1 bis 4, `final_payout` = % Finaltopf Platz 1 bis 10);
   ohne Zeile keine Kasse (vor 2023/24). Neuer Zyklus kopiert die Werte des vorherigen. `game_day_cash`: Ausgaben (mindern nur das
-  Preisgeld), Finaltopf-Verzicht mit Begründung (Anteil geht ins Preisgeld). Lesen nur Admins (RLS, aal2). Die Gebührenspalten in
+  Preisgeld), Finaltopf-Verzicht mit Begründung (Anteil geht ins Preisgeld). Anzeige und Bearbeitung nur unter `/admin/kasse` (alle Spieltage untereinander), nicht auf den Spieltag-Seiten. Lesen nur Admins (RLS, aal2). Die Gebührenspalten in
   `game_days` werden nicht mehr gelesen.
 - Browsertest: Testspieler und Test-Spieltage landen in der echten DB, danach wieder löschen (Zyklus-`ends_on` prüfen).
 

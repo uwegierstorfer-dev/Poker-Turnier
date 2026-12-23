@@ -80,6 +80,7 @@ export async function createGameDay(_prev: FormState, formData: FormData): Promi
         payout_2: prev.payout_2,
         payout_3: prev.payout_3,
         payout_4: prev.payout_4,
+        final_payout: prev.final_payout,
       }),
     });
     if (cashError) console.error("cycle_cash", cashError.message);

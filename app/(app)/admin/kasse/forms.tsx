@@ -39,13 +39,57 @@ type Settings = {
   payout_2: number;
   payout_3: number;
   payout_4: number;
+  final_payout: number[];
 };
+
+/** Prozentwerte je Platz mit laufender Summe (muss 100 ergeben). */
+function PercentFields({
+  t,
+  legend,
+  hint,
+  initial,
+  field,
+}: {
+  t: Dictionary;
+  legend: string;
+  hint?: string;
+  initial: number[];
+  field: (index: number) => { id: string; name: string };
+}) {
+  const [percents, setPercents] = useState(initial.map(String));
+  const c = t.gameDays.cashPage;
+  const sum = percents.reduce((s, p) => s + (Number(p) || 0), 0);
+  return (
+    <fieldset>
+      <legend className="mb-3 font-medium">{legend}</legend>
+      {hint ? <p className="-mt-2 mb-3 text-sm text-muted-foreground">{hint}</p> : null}
+      <div className={cn("grid grid-cols-2 gap-4", initial.length > 4 ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
+        {percents.map((p, i) => (
+          <Field key={i} label={fmt(c.percentPlace, { n: i + 1 })} htmlFor={field(i).id}>
+            <Input
+              {...field(i)}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              step={1}
+              required
+              value={p}
+              onChange={(e) => setPercents(percents.map((x, k) => (k === i ? e.target.value : x)))}
+            />
+          </Field>
+        ))}
+      </div>
+      <p className={cn("mt-2 text-sm tabular-nums", sum === 100 ? "text-muted-foreground" : "font-semibold text-danger")}>
+        {fmt(c.percentSum, { n: sum })}
+      </p>
+    </fieldset>
+  );
+}
 
 export function CashSettingsForm({ t, values }: { t: Dictionary; values: Settings }) {
   const [state, action, pending] = useActionState(updateCashSettings, initial);
-  const [percents, setPercents] = useState([values.payout_1, values.payout_2, values.payout_3, values.payout_4].map(String));
   const c = t.gameDays.cashPage;
-  const sum = percents.reduce((s, p) => s + (Number(p) || 0), 0);
   const fees = [
     ["buy_in", c.buyIn],
     ["final_fee", c.finalFee],
@@ -76,30 +120,19 @@ export function CashSettingsForm({ t, values }: { t: Dictionary; values: Setting
           />
         </Field>
       </fieldset>
-      <fieldset>
-        <legend className="mb-3 font-medium">{c.distribution}</legend>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {percents.map((p, i) => (
-            <Field key={i} label={fmt(c.percentPlace, { n: i + 1 })} htmlFor={`payout_${i + 1}`}>
-              <Input
-                id={`payout_${i + 1}`}
-                name={`payout_${i + 1}`}
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={100}
-                step={1}
-                required
-                value={p}
-                onChange={(e) => setPercents(percents.map((x, k) => (k === i ? e.target.value : x)))}
-              />
-            </Field>
-          ))}
-        </div>
-        <p className={cn("mt-2 text-sm tabular-nums", sum === 100 ? "text-muted-foreground" : "font-semibold text-danger")}>
-          {fmt(c.percentSum, { n: sum })}
-        </p>
-      </fieldset>
+      <PercentFields
+        t={t}
+        legend={c.distribution}
+        initial={[values.payout_1, values.payout_2, values.payout_3, values.payout_4]}
+        field={(i) => ({ id: `payout_${i + 1}`, name: `payout_${i + 1}` })}
+      />
+      <PercentFields
+        t={t}
+        legend={c.finalDistribution}
+        hint={c.finalDistributionHint}
+        initial={values.final_payout}
+        field={(i) => ({ id: `final_payout_${i + 1}`, name: "final_payout" })}
+      />
       <div>
         <SubmitButton disabled={pending}>{pending ? t.common.saving : t.common.save}</SubmitButton>
       </div>
@@ -118,11 +151,11 @@ export function GameDayCashForm({ t, values }: { t: Dictionary; values: DayValue
       <Messages state={state} />
       <input type="hidden" name="id" value={values.id} />
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <Field label={`${c.expenses} (€)`} htmlFor="expenses">
-          <Input id="expenses" name="expenses" type="number" inputMode="numeric" min={0} step={1} required defaultValue={values.expenses} />
+        <Field label={`${c.expenses} (€)`} htmlFor={`expenses-${values.id}`}>
+          <Input id={`expenses-${values.id}`} name="expenses" type="number" inputMode="numeric" min={0} step={1} required defaultValue={values.expenses} />
         </Field>
-        <Field label={`${c.expensesNote} (${t.common.optional})`} htmlFor="expenses_note">
-          <Input id="expenses_note" name="expenses_note" maxLength={300} defaultValue={values.expenses_note} />
+        <Field label={`${c.expensesNote} (${t.common.optional})`} htmlFor={`expenses_note-${values.id}`}>
+          <Input id={`expenses_note-${values.id}`} name="expenses_note" maxLength={300} defaultValue={values.expenses_note} />
         </Field>
       </div>
       <label className="flex items-start gap-2">
@@ -136,8 +169,8 @@ export function GameDayCashForm({ t, values }: { t: Dictionary; values: DayValue
         <span>{c.waive}</span>
       </label>
       <div hidden={!waived}>
-        <Field label={c.reason} htmlFor="waive_reason">
-          <Input id="waive_reason" name="waive_reason" maxLength={300} required={waived} defaultValue={values.waive_reason} />
+        <Field label={c.reason} htmlFor={`waive_reason-${values.id}`}>
+          <Input id={`waive_reason-${values.id}`} name="waive_reason" maxLength={300} required={waived} defaultValue={values.waive_reason} />
         </Field>
       </div>
       <div>

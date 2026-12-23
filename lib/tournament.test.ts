@@ -10,7 +10,6 @@ import {
   gameDayCash,
   isLuckyLoserCandidate,
   lateSeat,
-  PAYOUT_FINAL,
   splitPrize,
   tableSizes,
 } from "./tournament";
@@ -92,6 +91,7 @@ describe("isLuckyLoserCandidate", () => {
 describe("Kasse", () => {
   const fees = { buy_in: 20, final_fee: 5, rebuy_fee: 20, wildcard_fee: 10 };
   const percents = [35, 30, 20, 15];
+  const PAYOUT_FINAL = [25, 20, 15, 10, 5, 5, 5, 5, 5, 5];
   const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 
   it("rundet auf 5 €, Platz 1 gleicht aus", () => {

@@ -7,7 +7,6 @@ export const MAX_PER_TABLE = 8;
 /** Bei so vielen verbleibenden Spielern wird von 3 auf 2 Tische reduziert. */
 export const TWO_TABLES_AT = 16;
 export const MAX_REBUYS = 2;
-export const PAYOUT_FINAL = [25, 20, 15, 10, 5, 5, 5, 5, 5, 5];
 export const FINAL_SIZE = 10;
 
 /** Spieler je Tisch: höchstens 8 je Tisch, möglichst gleichmäßig, größere Tische zuerst (Tischregelung). */

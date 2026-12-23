@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { Tabs } from "@/components/tabs";
 import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { euro, loadCycleCash, loadCashCycles } from "@/lib/cash";
 import { dayTitle } from "@/lib/game-days";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getCurrentCycle } from "@/lib/standings";
-import { PAYOUT_FINAL, splitPrize } from "@/lib/tournament";
+import { CashCard, FinalCashCard } from "./cash-card";
 
 export default async function CashPage({ searchParams }: { searchParams: Promise<{ zyklus?: string }> }) {
   const [, t, locale, { zyklus }, current] = await Promise.all([
@@ -22,11 +23,11 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const cash = cycle ? await loadCycleCash(cycle.id) : null;
   const rows = (cash?.days ?? []).filter((d) => d.status !== "planned");
   const pot = cash?.pot ?? 0;
-  const final = splitPrize(pot, PAYOUT_FINAL);
   const sum = (f: (c: NonNullable<(typeof rows)[number]["cash"]>) => number) => rows.reduce((s, r) => s + (r.cash ? f(r.cash) : 0), 0);
 
   return (
     <div className="flex flex-col gap-6">
+      {rows.some((d) => d.status === "live") ? <AutoRefresh /> : null}
       <PageHeader
         title={t.gameDays.cash.title}
         description={t.admin.cashSubtitle}
@@ -64,7 +65,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
                   {rows.map((d) => (
                     <tr key={d.id} className="border-b border-border/60 align-top">
                       <td className="px-3 py-2">
-                        <Link href={`/spieltage/${d.id}`} className="font-medium text-primary hover:underline">
+                        <Link href={d.cash ? `#tag-${d.id}` : `/spieltage/${d.id}`} className="font-medium text-primary hover:underline">
                           {dayTitle(t, d)}
                         </Link>
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -103,17 +104,14 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
           )}
         </CardBody>
       </Card>
-      <Card className="rail">
-        <CardHeader title={`${t.gameDays.final}: ${t.gameDays.cash.payout}`} description={t.gameDays.cash.rounded} />
-        <CardBody className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-5">
-          {final.payouts.map((p, i) => (
-            <div key={i} className="flex justify-between gap-2">
-              <span className="text-muted-foreground">{i + 1}.</span>
-              <span className="tabular-nums">{euro(p)}</span>
-            </div>
+      {cash ? (
+        <>
+          {rows.map((d) => (
+            <CashCard key={d.id} t={t} locale={locale} row={d} settings={cash.settings} />
           ))}
-        </CardBody>
-      </Card>
+          <FinalCashCard t={t} cash={cash} />
+        </>
+      ) : null}
     </div>
   );
 }

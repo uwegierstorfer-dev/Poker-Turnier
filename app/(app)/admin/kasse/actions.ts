@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { getDictionary } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FINAL_SIZE } from "@/lib/tournament";
 
 export type CashState = { error?: string; success?: string };
 
@@ -29,16 +30,18 @@ const settingsInput = z.object({
   payout_2: whole(100),
   payout_3: whole(100),
   payout_4: whole(100),
+  final_payout: z.array(whole(100)).length(FINAL_SIZE),
 });
 
 /** Kassenwerte eines Zyklus. Nur für Zyklen mit Auswertung: Es wird geändert, nie neu angelegt. */
 export async function updateCashSettings(_prev: CashState, formData: FormData): Promise<CashState> {
   const ctx = await requireAdmin();
   const t = await getDictionary();
-  const parsed = settingsInput.safeParse(Object.fromEntries(formData));
+  const parsed = settingsInput.safeParse({ ...Object.fromEntries(formData), final_payout: formData.getAll("final_payout") });
   if (!parsed.success) return { error: t.gameDays.cashPage.errorNumbers };
   const { cycle_id, ...values } = parsed.data;
   if (values.payout_1 + values.payout_2 + values.payout_3 + values.payout_4 !== 100) return { error: t.gameDays.cashPage.errorSum };
+  if (values.final_payout.reduce((s, p) => s + p, 0) !== 100) return { error: t.gameDays.cashPage.errorFinalSum };
   const admin = createAdminClient();
   const { data, error } = await admin.from("cycle_cash").update(values).eq("cycle_id", cycle_id).select("cycle_id").maybeSingle();
   if (error) return { error: t.common.error };

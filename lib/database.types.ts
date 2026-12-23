@@ -51,9 +51,9 @@ export type Database = {
         Relationships: [];
       };
       cycle_cash: {
-        Row: { cycle_id: string; buy_in: number; default_expenses: number; final_fee: number; payout_1: number; payout_2: number; payout_3: number; payout_4: number; rebuy_fee: number; wildcard_fee: number; updated_at: string };
-        Insert: { cycle_id: string; buy_in?: number; default_expenses?: number; final_fee?: number; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
-        Update: { cycle_id?: string; buy_in?: number; default_expenses?: number; final_fee?: number; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
+        Row: { cycle_id: string; buy_in: number; default_expenses: number; final_fee: number; final_payout: number[]; payout_1: number; payout_2: number; payout_3: number; payout_4: number; rebuy_fee: number; wildcard_fee: number; updated_at: string };
+        Insert: { cycle_id: string; buy_in?: number; default_expenses?: number; final_fee?: number; final_payout?: number[]; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
+        Update: { cycle_id?: string; buy_in?: number; default_expenses?: number; final_fee?: number; final_payout?: number[]; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
         Relationships: [
           { foreignKeyName: "cycle_cash_cycle_id_fkey"; columns: ["cycle_id"]; isOneToOne: true; referencedRelation: "cycles"; referencedColumns: ["id"] },
         ];

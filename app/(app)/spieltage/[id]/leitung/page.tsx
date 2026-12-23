@@ -8,7 +8,6 @@ import type { TimerRow } from "@/lib/timers-server";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { loadCycleCash } from "@/lib/cash";
 import { dayTitle, loadGameDay, type EntryRow } from "@/lib/game-days";
 import { fmt, getDictionary, type Dictionary } from "@/lib/i18n";
 import { hasWildcard } from "@/lib/points";
@@ -26,7 +25,6 @@ import {
   undoBust,
 } from "../../actions";
 import { groupByTable, provisionalPlaces } from "../../board";
-import { CashCard } from "../../cash-card";
 import { AddEntryForm } from "../../forms";
 
 export default async function LiveControl({ params }: { params: Promise<{ id: string }> }) {
@@ -35,9 +33,8 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
   const { day, entries } = await loadGameDay(id);
   if (!day) notFound();
   if (day.status !== "live") redirect(`/spieltage/${id}`);
-  const [{ data: players }, cash, { data: timers }] = await Promise.all([
+  const [{ data: players }, { data: timers }] = await Promise.all([
     supabase.from("players").select("id, nickname").eq("is_active", true).order("nickname"),
-    loadCycleCash(day.cycle_id),
     supabase.from("timers").select("*").eq("game_day_id", id).order("kind"),
   ]);
   const realtime = { url: getSupabaseUrl(), anonKey: getPublishableKey() };
@@ -64,9 +61,14 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
         title={`${t.gameDays.live.title} · ${dayTitle(t, day)}`}
         description={fmt(t.gameDays.stillIn, { n: active, total: entries.length })}
         action={
-          <ButtonLink href={`/spieltage/${day.id}`} variant="secondary">
-            {t.gameDays.live.backToDay}
-          </ButtonLink>
+          <>
+            <ButtonLink href={`/spieltage/${day.id}`} variant="secondary">
+              {t.gameDays.live.backToDay}
+            </ButtonLink>
+            <ButtonLink href={day.cycles ? `/admin/kasse?zyklus=${day.cycles.number}#tag-${day.id}` : "/admin/kasse"} variant="secondary">
+              {t.gameDays.cash.title}
+            </ButtonLink>
+          </>
         }
       />
 
@@ -183,8 +185,6 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
           </CardBody>
         </Card>
       ) : null}
-
-      <CashCard t={t} day={day} cash={cash} />
     </div>
   );
 }

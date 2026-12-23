@@ -1,34 +1,43 @@
+import Link from "next/link";
 import { Alert, Card, CardBody, CardHeader } from "@/components/ui";
 import { euro, type CycleCash } from "@/lib/cash";
-import type { GameDay } from "@/lib/game-days";
-import { fmt, type Dictionary } from "@/lib/i18n";
-import { PAYOUT_FINAL, splitPrize } from "@/lib/tournament";
-import { GameDayCashForm } from "../admin/kasse/forms";
+import { formatDate } from "@/lib/format";
+import { dayTitle } from "@/lib/game-days";
+import { fmt, type Dictionary, type Locale } from "@/lib/i18n";
+import { splitPrize } from "@/lib/tournament";
+import { GameDayCashForm } from "./forms";
 
-/** Kasse eines Spieltags bzw. Auszahlung des Finales. Nur für Admins einbinden; ohne Auswertung des Zyklus leer. */
-export function CashCard({ t, day, cash }: { t: Dictionary; day: GameDay; cash: CycleCash | null }) {
-  if (!cash) return null;
+/** Auszahlung des Finales aus dem Finaltopf des Zyklus. */
+export function FinalCashCard({ t, cash }: { t: Dictionary; cash: CycleCash }) {
   const c = t.gameDays.cash;
-  if (day.kind === "final") {
-    const { payouts, rest } = splitPrize(cash.pot, PAYOUT_FINAL);
-    return (
-      <Card className="rail">
-        <CardHeader title={c.title} description={c.onlyAdmins} />
-        <CardBody className="flex flex-col gap-3 text-sm">
-          <Row label={c.finalPotTotal} value={euro(cash.pot)} strong />
-          <Payouts t={t} payouts={payouts} />
-          {rest ? <Row label={c.rest} value={euro(rest)} /> : null}
-        </CardBody>
-      </Card>
-    );
-  }
-  const row = cash.days.find((d) => d.id === day.id);
-  if (!row?.cash) return null;
-  const { cash: k } = row;
-  const s = cash.settings;
+  const { payouts, rest } = splitPrize(cash.pot, cash.settings.final_payout);
   return (
     <Card className="rail">
-      <CardHeader title={c.title} description={c.onlyAdmins} />
+      <CardHeader title={t.gameDays.final} />
+      <CardBody className="flex flex-col gap-3 text-sm">
+        <Row label={c.finalPotTotal} value={euro(cash.pot)} strong />
+        <Payouts t={t} payouts={payouts} />
+        {rest ? <Row label={c.rest} value={euro(rest)} /> : null}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Kasse eines Spieltags mit Auszahlung und Bearbeitung. Nur für Admins einbinden. */
+export function CashCard({ t, locale, row, settings: s }: { t: Dictionary; locale: Locale; row: CycleCash["days"][number]; settings: CycleCash["settings"] }) {
+  if (!row.cash) return null;
+  const c = t.gameDays.cash;
+  const { cash: k } = row;
+  return (
+    <Card id={`tag-${row.id}`} className="rail scroll-mt-20">
+      <CardHeader
+        title={
+          <Link href={`/spieltage/${row.id}`} className="hover:underline">
+            {dayTitle(t, row)}
+          </Link>
+        }
+        description={row.played_on ? formatDate(row.played_on, locale) : undefined}
+      />
       <CardBody className="flex flex-col gap-3 text-sm">
         <p className="text-muted-foreground">
           {[
@@ -52,14 +61,13 @@ export function CashCard({ t, day, cash }: { t: Dictionary; day: GameDay; cash: 
         {k.prize < 0 ? <Alert tone="warning">{c.negative}</Alert> : null}
         <Payouts t={t} payouts={k.payouts} />
         {k.rest ? <Row label={c.rest} value={euro(k.rest)} /> : null}
-        <Row label={c.finalPotTotal} value={euro(cash.pot)} />
         <details className="border-t border-border/60 pt-3">
           <summary className="cursor-pointer font-medium text-primary">{c.edit}</summary>
           <div className="mt-3">
             <GameDayCashForm
               t={t}
               values={{
-                id: day.id,
+                id: row.id,
                 expenses: row.expenses,
                 expenses_note: row.expenses_note ?? "",
                 final_pot_waived: row.final_pot_waived,
