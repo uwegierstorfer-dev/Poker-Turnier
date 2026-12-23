@@ -162,6 +162,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      scrub_deleted_account: { Args: { p_user: string; p_player: string | null; p_email: string }; Returns: undefined };
       merge_players: { Args: { p_source: string; p_target: string }; Returns: undefined };
       server_now: { Args: never; Returns: string };
       player_totals: { Args: never; Returns: { games: number; last_played: string | null; player_id: string; points: number }[] };

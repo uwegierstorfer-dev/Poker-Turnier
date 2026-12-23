@@ -43,11 +43,18 @@ export async function decideRequest(_prev: DecisionState, formData: FormData): P
     .maybeSingle();
   if (!done) return { error: t.admin.requestGone };
 
+  let scrubbed = true;
   if (deletes) {
     const { error } = await db.auth.admin.deleteUser(target.id);
     if (error) {
       await db.from("account_requests").update({ status: "open", decision_reason: null, decided_by: null, decided_at: null }).eq("id", id);
       return { error: t.common.error };
+    }
+    // Vor- und Nachname beim Spieler und Kontaktdaten im Protokoll entfernen; Spielername und Ergebnisse bleiben.
+    const { error: scrubError } = await db.rpc("scrub_deleted_account", { p_user: target.id, p_player: target.player_id, p_email: target.email });
+    if (scrubError) {
+      console.error("Bereinigung nach Kontolöschung fehlgeschlagen:", scrubError.message);
+      scrubbed = false;
     }
   }
   // Protokoll ohne Kontaktdaten; der Antrag selbst verschwindet mit dem Konto.
@@ -56,5 +63,6 @@ export async function decideRequest(_prev: DecisionState, formData: FormData): P
     ...(deletes ? { player_id: target.player_id } : {}),
   });
   revalidatePath("/", "layout");
+  if (!scrubbed) return { error: fmt(t.admin.scrubFailed, { email: target.email }) };
   return { success: deletes ? fmt(t.admin.decidedDeleted, { email: target.email }) : t.admin.decided };
 }

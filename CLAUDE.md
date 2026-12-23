@@ -137,7 +137,8 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Datenverarbeitungen (Dienste, Speicher, Exporte) beide anpassen und `legal.updated` hochsetzen.
 - **Datenanträge** (`account_requests`, Regeln `lib/account-requests.ts`): Mitglieder beantragen Datenauskunft und Kontolöschung im
   Profil (Grund freiwillig, DSGVO), Admins entscheiden unter `/admin/antraege` mit Pflicht-Begründung. Freigegebene Auskunft:
-  14 Tage Download unter `/export/meine-daten` (Excel); freigegebene Löschung wird sofort ausgeführt. Admins nur für Benutzer,
+  14 Tage Download unter `/export/meine-daten` (Excel); freigegebene Löschung wird sofort ausgeführt, danach leert
+  `scrub_deleted_account` Vor-/Nachname beim Spieler und entfernt E-Mail und Namen aus dem Protokoll. Admins nur für Benutzer,
   Super-Admins für alle; eigene Auskunft darf nur ein Super-Admin selbst freigeben, eigene Löschung niemand. Der letzte aktive
   Super-Admin ist nicht löschbar. Spieler und Ergebnisse bleiben ohne Kontoverbindung. Zeitstempel in Excel über `berlinTime`.
 - Standorte laut Nutzer: Webserver Frankfurt, Backups Frankreich, KVM-VPS Düsseldorf. Geplant: Supabase selbst gehostet auf

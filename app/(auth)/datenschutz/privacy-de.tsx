@@ -137,7 +137,7 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         <li>Anträge auf Auskunft oder Löschung mit Begründungen: bis das Konto gelöscht wird; die Begründung des Admins bleibt im Änderungsprotokoll.</li>
         <li>Geräte für Benachrichtigungen: bis du sie abschaltest, der Push-Dienst sie als abgelaufen meldet oder das Konto gelöscht wird.</li>
         <li>Turnierergebnisse: dauerhaft als Teil der Historie, nach Löschung des Kontos ohne Verbindung zu Kontaktdaten.</li>
-        <li>Änderungsprotokoll: solange es zur Nachvollziehbarkeit der Turnierverwaltung nötig ist.</li>
+        <li>Änderungsprotokoll: solange es zur Nachvollziehbarkeit der Turnierverwaltung nötig ist; mit der Löschung des Kontos entfernen wir deine E-Mail-Adresse daraus.</li>
         <li>Fehlgeschlagene Anmeldeversuche: 30 Tage.</li>
         <li>Server-Protokolle: nach den Fristen des Hosting-Anbieters.</li>
       </ul>

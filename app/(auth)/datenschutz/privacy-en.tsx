@@ -133,7 +133,7 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         <li>Access and deletion requests with their reasons: until the account is deleted; the admin&apos;s explanation stays in the change log.</li>
         <li>Notification devices: until you switch them off, the push service reports them as expired or the account is deleted.</li>
         <li>Tournament results: permanently as part of the history, after account deletion without any link to contact details.</li>
-        <li>Change log: as long as needed to trace the tournament administration.</li>
+        <li>Change log: as long as needed to trace the tournament administration; when your account is deleted, we remove your email address from it.</li>
         <li>Failed sign-in attempts: 30 days.</li>
         <li>Server logs: according to the hosting provider&apos;s retention periods.</li>
       </ul>
