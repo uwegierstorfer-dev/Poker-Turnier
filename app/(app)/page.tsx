@@ -35,7 +35,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const dayWinners = (lastDay?.results ?? []).filter((r) => r.place === 1).map((r) => r.players?.nickname);
 
   let pending = 0;
+  let requests = 0;
   if (isAdmin) {
+    const { count: open } = await supabase.from("account_requests").select("id", { count: "exact", head: true }).eq("status", "open");
+    requests = open ?? 0;
     const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
     pending = count ?? 0;
   }
@@ -69,6 +72,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <Alert tone="warning" className="flex flex-wrap items-center justify-between gap-2">
           <span>{fmt(t.home.adminHint, { count: pending })}</span>
           <Link href="/admin/nutzer" className="font-medium text-primary hover:underline">
+            {t.home.adminHintLink} →
+          </Link>
+        </Alert>
+      ) : null}
+
+      {isAdmin && requests > 0 ? (
+        <Alert tone="warning" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{fmt(t.home.requestsHint, { count: requests })}</span>
+          <Link href="/admin/antraege" className="font-medium text-primary hover:underline">
             {t.home.adminHintLink} →
           </Link>
         </Alert>

@@ -27,3 +27,9 @@ export async function xlsxResponse(filename: string, sheets: SheetSpec[]): Promi
 }
 
 export const isoDate = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`) : null);
+
+/** Zeitstempel in deutscher Ortszeit: Excel kennt keine Zeitzonen und zeigt sonst UTC. */
+export function berlinTime(iso: string): Date {
+  const p = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium", timeZone: "Europe/Berlin" }).format(new Date(iso));
+  return new Date(`${p.replace(" ", "T")}Z`);
+}

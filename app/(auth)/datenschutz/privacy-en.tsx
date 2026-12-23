@@ -129,7 +129,8 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
 
       <h2>12. Retention</h2>
       <ul>
-        <li>Account and profile details: until you or an admin delete your account.</li>
+        <li>Account and profile details: until the account is deleted at your request or by an admin.</li>
+        <li>Access and deletion requests with their reasons: until the account is deleted; the admin&apos;s explanation stays in the change log.</li>
         <li>Notification devices: until you switch them off, the push service reports them as expired or the account is deleted.</li>
         <li>Tournament results: permanently as part of the history, after account deletion without any link to contact details.</li>
         <li>Change log: as long as needed to trace the tournament administration.</li>
@@ -145,8 +146,9 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
       </p>
       <p>
         Much of this you can do directly in the app: in your <Link href="/profil">profile</Link> you edit your details, hide your
-        player profile, download all data stored about you as an Excel file under &ldquo;My data&rdquo;, or delete your account. For
-        anything else, an email to the controller (section 1) is enough.
+        player profile, and under &ldquo;My data&rdquo; request an Excel file with all data stored about you or the deletion of
+        your account. An admin handles the request within one month at the latest. You do not have to give a reason; if a request
+        is declined, we tell you why. For anything else, an email to the controller (section 1) is enough.
       </p>
       <p>You can also lodge a complaint with a data protection supervisory authority, in particular in the state where you live.</p>
 

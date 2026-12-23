@@ -28,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         r.points,
         r.rebuys,
         r.lucky_loser ? t.common.yes : "",
-        i === 0 ? { value: isoDate(day.played_on) ?? "", format: "dd.mm.yyyy" } : null,
+        i === 0 && day.played_on ? { value: isoDate(day.played_on)!, format: "dd.mm.yyyy" } : null,
       ]),
     },
   ]);

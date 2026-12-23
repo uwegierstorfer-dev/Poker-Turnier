@@ -13,11 +13,19 @@ type RegistrationStatus = "invited" | "in" | "out";
 type TimerKind = "main" | "ll";
 type TimerStatus = "idle" | "running" | "paused" | "break";
 type BlindTemplateKind = "main" | "ll" | "final";
+type AccountRequestKind = "export" | "delete";
+type AccountRequestStatus = "open" | "approved" | "rejected" | "withdrawn";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
     Tables: {
+      account_requests: {
+        Row: { created_at: string; decided_at: string | null; decided_by: string | null; decision_reason: string | null; id: string; kind: AccountRequestKind; reason: string | null; status: AccountRequestStatus; user_id: string };
+        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; decision_reason?: string | null; id?: string; kind: AccountRequestKind; reason?: string | null; status?: AccountRequestStatus; user_id: string };
+        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; decision_reason?: string | null; id?: string; kind?: AccountRequestKind; reason?: string | null; status?: AccountRequestStatus; user_id?: string };
+        Relationships: [];
+      };
       blind_templates: {
         Row: { kind: BlindTemplateKind; levels: Json; updated_at: string; updated_by: string | null };
         Insert: { kind: BlindTemplateKind; levels: Json; updated_at?: string; updated_by?: string | null };
@@ -42,6 +50,14 @@ export type Database = {
         Update: { at?: string; email?: string; id?: never; reason?: string };
         Relationships: [];
       };
+      cycle_cash: {
+        Row: { cycle_id: string; buy_in: number; default_expenses: number; final_fee: number; payout_1: number; payout_2: number; payout_3: number; payout_4: number; rebuy_fee: number; wildcard_fee: number; updated_at: string };
+        Insert: { cycle_id: string; buy_in?: number; default_expenses?: number; final_fee?: number; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
+        Update: { cycle_id?: string; buy_in?: number; default_expenses?: number; final_fee?: number; payout_1?: number; payout_2?: number; payout_3?: number; payout_4?: number; rebuy_fee?: number; wildcard_fee?: number; updated_at?: string };
+        Relationships: [
+          { foreignKeyName: "cycle_cash_cycle_id_fkey"; columns: ["cycle_id"]; isOneToOne: true; referencedRelation: "cycles"; referencedColumns: ["id"] },
+        ];
+      };
       cycles: {
         Row: { created_at: string; ends_on: string | null; id: string; label: string; number: number; starts_on: string | null; status: CycleStatus; updated_at: string };
         Insert: { created_at?: string; ends_on?: string | null; id?: string; label: string; number: number; starts_on?: string | null; status?: CycleStatus; updated_at?: string };
@@ -55,6 +71,14 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "entries_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: false; referencedRelation: "game_days"; referencedColumns: ["id"] },
           { foreignKeyName: "entries_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] },
+        ];
+      };
+      game_day_cash: {
+        Row: { expenses: number; expenses_note: string | null; final_pot_waived: boolean; game_day_id: string; updated_at: string; waive_reason: string | null };
+        Insert: { expenses?: number; expenses_note?: string | null; final_pot_waived?: boolean; game_day_id: string; updated_at?: string; waive_reason?: string | null };
+        Update: { expenses?: number; expenses_note?: string | null; final_pot_waived?: boolean; game_day_id?: string; updated_at?: string; waive_reason?: string | null };
+        Relationships: [
+          { foreignKeyName: "game_day_cash_game_day_id_fkey"; columns: ["game_day_id"]; isOneToOne: true; referencedRelation: "game_days"; referencedColumns: ["id"] },
         ];
       };
       game_days: {

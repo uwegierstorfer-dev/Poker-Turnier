@@ -7,7 +7,6 @@ export const MAX_PER_TABLE = 8;
 /** Bei so vielen verbleibenden Spielern wird von 3 auf 2 Tische reduziert. */
 export const TWO_TABLES_AT = 16;
 export const MAX_REBUYS = 2;
-export const PAYOUT_GAME_DAY = [35, 30, 20, 15];
 export const PAYOUT_FINAL = [25, 20, 15, 10, 5, 5, 5, 5, 5, 5];
 export const FINAL_SIZE = 10;
 
@@ -85,25 +84,57 @@ export function isLuckyLoserCandidate(participants: number, outSeq: number | nul
   return outSeq != null && outSeq <= participants - TWO_TABLES_AT;
 }
 
-/** Ganze Euro je Platz; der Rundungsrest geht an Platz 1. */
-export function splitPrize(total: number, percents: readonly number[]): number[] {
-  const parts = percents.map((p) => Math.floor((total * p) / 100));
-  const rest = total - parts.reduce((s, v) => s + v, 0);
-  if (parts.length) parts[0] += rest;
-  return parts;
+/** Auszahlungen immer in 5-Euro-Schritten. */
+export const PAYOUT_STEP = 5;
+
+/**
+ * Auszahlung je Platz, auf 5 € gerundet. Platz 1 gleicht die Rundung aus, damit nie mehr ausgezahlt wird als da ist;
+ * was unter 5 € übrig bleibt (krumme Ausgaben), ist rest.
+ */
+export function splitPrize(total: number, percents: readonly number[]): { payouts: number[]; rest: number } {
+  const available = Math.max(0, Math.floor(total / PAYOUT_STEP) * PAYOUT_STEP);
+  let left = available;
+  const others = percents.slice(1).map((p) => {
+    const part = Math.min(left, Math.round((total * p) / 100 / PAYOUT_STEP) * PAYOUT_STEP);
+    const value = Math.max(0, part);
+    left -= value;
+    return value;
+  });
+  return { payouts: percents.length ? [left, ...others] : [], rest: Math.max(0, total) - available };
 }
 
 export type Fees = { buy_in: number; final_fee: number; rebuy_fee: number; wildcard_fee: number };
-export type CashEntry = { paid: boolean; rebuys: number; ll_played: boolean };
+export type CashCounts = { paid: number; rebuys: number; wildcard: number };
+export type CashDay = { expenses: number; final_pot_waived: boolean };
 
-/** Kasse eines Spieltags: Einnahmen, Preisgeld (Buy-Ins, Re-Buys, Wildcard) und Anteil für den Finaltopf. */
-export function gameDayCash(fees: Fees, entries: readonly CashEntry[]) {
-  const paid = entries.filter((e) => e.paid).length;
-  const rebuys = entries.reduce((s, e) => s + e.rebuys, 0);
-  const wildcard = entries.filter((e) => e.ll_played).length;
-  const prize = paid * fees.buy_in + rebuys * fees.rebuy_fee + wildcard * fees.wildcard_fee;
-  const finalPot = paid * fees.final_fee;
-  return { paid, rebuys, wildcard, prize, finalPot, income: prize + finalPot, payouts: splitPrize(prize, PAYOUT_GAME_DAY) };
+/** Zähler aus dem Live-Betrieb: Es zählt nur, wer bezahlt hat. */
+export function countEntries(entries: readonly { paid: boolean; rebuys: number; ll_played: boolean }[]): CashCounts {
+  return {
+    paid: entries.filter((e) => e.paid).length,
+    rebuys: entries.reduce((s, e) => s + e.rebuys, 0),
+    wildcard: entries.filter((e) => e.ll_played).length,
+  };
+}
+
+/** Zähler aus den importierten Listen: Jeder Teilnehmer gilt als bezahlt. */
+export function countResults(results: readonly { rebuys: number; lucky_loser: boolean }[]): CashCounts {
+  return {
+    paid: results.length,
+    rebuys: results.reduce((s, r) => s + r.rebuys, 0),
+    wildcard: results.filter((r) => r.lucky_loser).length,
+  };
+}
+
+/**
+ * Kasse eines Spieltags: Einnahmen = Ausgaben + Preisgeld + Finaltopf-Anteil.
+ * Ausgaben mindern nur das Preisgeld. Verzichtet der Abend auf den Finaltopf, geht dessen Anteil ins Preisgeld.
+ */
+export function gameDayCash(fees: Fees, counts: CashCounts, day: CashDay, percents: readonly number[]) {
+  const finalShare = counts.paid * fees.final_fee;
+  const income = counts.paid * fees.buy_in + counts.rebuys * fees.rebuy_fee + counts.wildcard * fees.wildcard_fee + finalShare;
+  const finalPot = day.final_pot_waived ? 0 : finalShare;
+  const prize = income - finalPot - day.expenses;
+  return { ...counts, income, expenses: day.expenses, finalPot, finalShare, prize, ...splitPrize(prize, percents) };
 }
 
 /** Platzierungen vergleichen: bessere beste Platzierung gewinnt, dann die zweitbeste usw.; mehr Platzierungen schlagen weniger. */

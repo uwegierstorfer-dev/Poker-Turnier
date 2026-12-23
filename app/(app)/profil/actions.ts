@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
+import { REASON_MAX } from "@/lib/account-requests";
+import { otherSuperadmins } from "@/lib/account-requests-server";
 import { logAudit } from "@/lib/audit";
 import { requireMember } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,25 +47,38 @@ export async function setStatsVisibility(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** Eigenes Konto löschen (Art. 17 DSGVO). Spieler und Ergebnisse bleiben ohne Kontoverbindung in der Historie. */
-export async function deleteOwnAccount(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user, profile } = await requireMember();
+/** Antrag auf Datenauskunft (Art. 15) oder Kontolöschung (Art. 17 DSGVO). Der Grund ist freiwillig, entschieden wird unter Admin > Datenanträge. */
+export async function requestAccountAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, profile } = await requireMember();
   const t = await getDictionary();
-  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== t.account.deleteWord) return { error: t.account.deleteWrongWord };
+  const kind = z.enum(["export", "delete"]).safeParse(formData.get("kind"));
+  if (!kind.success) return { error: t.common.error };
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length > REASON_MAX) return { error: t.account.reasonTooLong };
   const admin = createAdminClient();
-  if (profile.role === "superadmin") {
-    const { count } = await admin
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "superadmin")
-      .eq("status", "active")
-      .neq("id", user.id);
-    if (!count) return { error: t.account.deleteLastSuper };
+  if (kind.data === "delete") {
+    if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== t.account.deleteWord) return { error: t.account.deleteWrongWord };
+    if (profile.role === "superadmin" && !(await otherSuperadmins(user.id))) return { error: t.account.deleteLastSuper };
   }
-  // Protokoll ohne Kontaktdaten; actor_id wird beim Löschen automatisch geleert.
-  await logAudit(user.id, "account.delete_self", "profile", user.id, { player_id: profile.player_id });
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { error: t.common.error };
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login?hinweis=geloescht");
+  const { error } = await admin.from("account_requests").insert({ user_id: user.id, kind: kind.data, reason: reason || null });
+  if (error) return { error: error.code === "23505" ? t.account.alreadyOpen : t.common.error };
+  await logAudit(user.id, `account.request_${kind.data}`, "profile", user.id);
+  revalidatePath("/", "layout");
+  return { success: t.account.requested };
+}
+
+export async function withdrawAccountRequest(formData: FormData) {
+  const { user } = await requireMember();
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return;
+  const { data } = await createAdminClient()
+    .from("account_requests")
+    .update({ status: "withdrawn" })
+    .eq("id", id.data)
+    .eq("user_id", user.id)
+    .eq("status", "open")
+    .select("kind")
+    .maybeSingle();
+  if (data) await logAudit(user.id, `account.withdraw_${data.kind}`, "profile", user.id);
+  revalidatePath("/", "layout");
 }

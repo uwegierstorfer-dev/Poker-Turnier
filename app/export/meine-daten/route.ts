@@ -1,20 +1,26 @@
+import { canDownload } from "@/lib/account-requests";
 import { requireMember } from "@/lib/auth";
-import { isoDate, xlsxResponse } from "@/lib/excel";
+import { redirect } from "next/navigation";
+import { berlinTime, isoDate, xlsxResponse } from "@/lib/excel";
 import type { Tables } from "@/lib/database.types";
 import { dayTitle } from "@/lib/game-days";
 import { getDictionary } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const asDate = (v: string | null) => (v ? { value: new Date(v), format: "dd.mm.yyyy hh:mm" } : null);
+const asDate = (v: string | null) => (v ? { value: berlinTime(v), format: "dd.mm.yyyy hh:mm" } : null);
 const asDay = (v: string | null) => (v ? { value: isoDate(v)!, format: "dd.mm.yyyy" } : null);
 
-/** Datenauskunft (Art. 15/20 DSGVO): alle zum eigenen Konto gespeicherten Daten als Excel. */
+/** Datenauskunft (Art. 15/20 DSGVO): alle zum eigenen Konto gespeicherten Daten als Excel, nach Freigabe durch einen Admin. */
 export async function GET() {
   const { profile } = await requireMember();
   const t = await getDictionary();
   const a = t.account;
   const db = createAdminClient();
   const pid = profile.player_id;
+
+  const { data: requests } = await db.from("account_requests").select("*").eq("user_id", profile.id).order("created_at", { ascending: false });
+  // Maßgeblich ist wie im Profil der neueste, nicht zurückgezogene Auskunftsantrag.
+  if (!canDownload(requests?.find((r) => r.kind === "export" && r.status !== "withdrawn"), Date.now())) redirect("/profil");
 
   const [player, devices, regs, results, audit] = await Promise.all([
     pid ? db.from("players").select("nickname, first_name, last_name, stats_public").eq("id", pid).maybeSingle() : { data: null },
@@ -85,6 +91,18 @@ export async function GET() {
       rows: byDate(
         (results.data ?? []) as unknown as { place: number | null; points: number; rebuys: number; lucky_loser: boolean; game_days: Day }[],
       ).map((r) => [dayLabel(r.game_days), asDay(r.game_days?.played_on ?? null), r.place, r.points, r.rebuys, r.lucky_loser ? t.common.yes : ""]),
+    },
+    {
+      sheet: t.admin.requests,
+      header: [a.date, a.action, a.status, t.admin.memberReason, a.adminReason],
+      widths: [18, 20, 16, 50, 50],
+      rows: [...(requests ?? [])].reverse().map((r) => [
+        asDate(r.created_at),
+        t.admin.requestKind[r.kind],
+        t.admin.requestStatus[r.status],
+        r.reason,
+        r.decision_reason,
+      ]),
     },
     {
       sheet: a.sheetAudit,

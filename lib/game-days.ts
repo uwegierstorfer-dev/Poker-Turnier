@@ -31,18 +31,6 @@ export async function loadGameDay(dayId: string) {
   };
 }
 
-/** Finaltopf eines Zyklus: Teilnahmen der abgeschlossenen Spieltage × Finaltopf-Anteil (5 €). */
-export async function finalPot(cycleId: string): Promise<number> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("game_days")
-    .select("final_fee, results(count)")
-    .eq("cycle_id", cycleId)
-    .eq("kind", "regular")
-    .eq("status", "closed");
-  return (data ?? []).reduce((sum, d) => sum + d.final_fee * ((d.results as unknown as { count: number }[])[0]?.count ?? 0), 0);
-}
-
 /** Uhrzeit "20:00:00" → "20:00". */
 export function shortTime(time: string | null): string {
   return time ? time.slice(0, 5) : "";

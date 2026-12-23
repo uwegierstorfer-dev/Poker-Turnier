@@ -1,43 +1,73 @@
-import { Card, CardBody, CardHeader } from "@/components/ui";
-import type { EntryRow, GameDay } from "@/lib/game-days";
+import { Alert, Card, CardBody, CardHeader } from "@/components/ui";
+import { euro, type CycleCash } from "@/lib/cash";
+import type { GameDay } from "@/lib/game-days";
 import { fmt, type Dictionary } from "@/lib/i18n";
-import { gameDayCash, PAYOUT_FINAL, splitPrize } from "@/lib/tournament";
+import { PAYOUT_FINAL, splitPrize } from "@/lib/tournament";
+import { GameDayCashForm } from "../admin/kasse/forms";
 
-const euro = (n: number) => `${n.toLocaleString("de-DE")} €`;
-
-/** Kasse eines Spieltags bzw. Auszahlung des Finales. Nur für Admins einbinden. */
-export function CashCard({ t, day, entries, pot }: { t: Dictionary; day: GameDay; entries: EntryRow[]; pot: number }) {
+/** Kasse eines Spieltags bzw. Auszahlung des Finales. Nur für Admins einbinden; ohne Auswertung des Zyklus leer. */
+export function CashCard({ t, day, cash }: { t: Dictionary; day: GameDay; cash: CycleCash | null }) {
+  if (!cash) return null;
+  const c = t.gameDays.cash;
   if (day.kind === "final") {
-    const payouts = splitPrize(pot, PAYOUT_FINAL);
+    const { payouts, rest } = splitPrize(cash.pot, PAYOUT_FINAL);
     return (
       <Card className="rail">
-        <CardHeader title={t.gameDays.cash.title} description={t.gameDays.cash.onlyAdmins} />
+        <CardHeader title={c.title} description={c.onlyAdmins} />
         <CardBody className="flex flex-col gap-3 text-sm">
-          <Row label={t.gameDays.cash.finalPotTotal} value={euro(pot)} strong />
+          <Row label={c.finalPotTotal} value={euro(cash.pot)} strong />
           <Payouts t={t} payouts={payouts} />
+          {rest ? <Row label={c.rest} value={euro(rest)} /> : null}
         </CardBody>
       </Card>
     );
   }
-  const cash = gameDayCash(day, entries);
+  const row = cash.days.find((d) => d.id === day.id);
+  if (!row?.cash) return null;
+  const { cash: k } = row;
+  const s = cash.settings;
   return (
     <Card className="rail">
-      <CardHeader title={t.gameDays.cash.title} description={t.gameDays.cash.onlyAdmins} />
+      <CardHeader title={c.title} description={c.onlyAdmins} />
       <CardBody className="flex flex-col gap-3 text-sm">
         <p className="text-muted-foreground">
           {[
-            fmt(t.gameDays.cash.paidCount, { n: cash.paid }),
-            fmt(t.gameDays.cash.rebuyCount, { n: cash.rebuys }),
-            cash.wildcard ? fmt(t.gameDays.cash.wildcardCount, { n: cash.wildcard }) : null,
+            `${fmt(c.paidCount, { n: k.paid })} × ${euro(s.buy_in + s.final_fee)}`,
+            `${fmt(c.rebuyCount, { n: k.rebuys })} × ${euro(s.rebuy_fee)}`,
+            k.wildcard ? `${fmt(c.wildcardCount, { n: k.wildcard })} × ${euro(s.wildcard_fee)}` : null,
           ]
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <Row label={t.gameDays.cash.income} value={euro(cash.income)} />
-        <Row label={t.gameDays.cash.finalPot} value={euro(cash.finalPot)} />
-        <Row label={t.gameDays.cash.prize} value={euro(cash.prize)} strong />
-        <Payouts t={t} payouts={cash.payouts} />
-        <Row label={t.gameDays.cash.finalPotTotal} value={euro(pot)} />
+        {!row.imported ? <p className="text-xs text-muted-foreground">{c.paidOnly}</p> : null}
+        <Row label={c.income} value={euro(k.income)} />
+        <Row label={row.expenses_note ? `${c.expenses} (${row.expenses_note})` : c.expenses} value={k.expenses ? `− ${euro(k.expenses)}` : euro(0)} />
+        <Row label={c.finalPot} value={k.finalPot ? `− ${euro(k.finalPot)}` : euro(0)} />
+        {row.final_pot_waived ? (
+          <p className="text-xs text-warning">
+            {t.gameDays.cashPage.waived}: {row.waive_reason}
+          </p>
+        ) : null}
+        <Row label={c.prize} value={euro(k.prize)} strong />
+        {k.prize < 0 ? <Alert tone="warning">{c.negative}</Alert> : null}
+        <Payouts t={t} payouts={k.payouts} />
+        {k.rest ? <Row label={c.rest} value={euro(k.rest)} /> : null}
+        <Row label={c.finalPotTotal} value={euro(cash.pot)} />
+        <details className="border-t border-border/60 pt-3">
+          <summary className="cursor-pointer font-medium text-primary">{c.edit}</summary>
+          <div className="mt-3">
+            <GameDayCashForm
+              t={t}
+              values={{
+                id: day.id,
+                expenses: row.expenses,
+                expenses_note: row.expenses_note ?? "",
+                final_pot_waived: row.final_pot_waived,
+                waive_reason: row.waive_reason ?? "",
+              }}
+            />
+          </div>
+        </details>
       </CardBody>
     </Card>
   );
@@ -47,7 +77,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex items-center justify-between gap-3">
       <span className={strong ? "font-medium" : "text-muted-foreground"}>{label}</span>
-      <span className={strong ? "font-semibold tabular-nums" : "tabular-nums"}>{value}</span>
+      <span className={strong ? "whitespace-nowrap font-semibold tabular-nums" : "whitespace-nowrap tabular-nums"}>{value}</span>
     </div>
   );
 }
@@ -64,6 +94,7 @@ function Payouts({ t, payouts }: { t: Dictionary; payouts: number[] }) {
           </div>
         ))}
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">{t.gameDays.cash.rounded}</p>
     </div>
   );
 }

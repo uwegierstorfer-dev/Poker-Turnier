@@ -55,3 +55,6 @@ next-env.d.ts
 
 # Word-Anleitungen (nicht im Repository)
 Anleitungen/
+
+# Beispiel-Exporte mit echten Daten (nicht im Repository)
+/Export-Demo/

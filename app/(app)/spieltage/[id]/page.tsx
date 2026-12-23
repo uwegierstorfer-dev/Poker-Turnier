@@ -6,7 +6,8 @@ import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
 import { Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
-import { dayTitle, finalPot, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
+import { dayTitle, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
+import { loadCycleCash } from "@/lib/cash";
 import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
 import { kindHidden } from "@/lib/special-rounds";
@@ -23,7 +24,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { day, entries, registrations } = await loadGameDay(id);
   if (!day) notFound();
-  const pot = isAdmin && day.cycles ? await finalPot(day.cycles.id) : 0;
+  const cash = isAdmin ? await loadCycleCash(day.cycle_id) : null;
   const nextSel =
     isAdmin && day.kind === "final" && day.status !== "closed"
       ? await finalSelection(day.cycle_id, new Set(registrations.map((r) => r.player_id)), 1)
@@ -139,7 +140,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
 
       {day.status === "closed" ? <DayResults t={t} results={results} /> : null}
 
-      {isAdmin && (day.status !== "planned" || day.kind === "final") ? <CashCard t={t} day={day} entries={entries} pot={pot} /> : null}
+      {isAdmin && (day.status !== "planned" || day.kind === "final") ? <CashCard t={t} day={day} cash={cash} /> : null}
 
       {isAdmin && day.status !== "closed" ? (
         <Card className="rail">

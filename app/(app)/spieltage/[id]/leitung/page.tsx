@@ -8,7 +8,8 @@ import type { TimerRow } from "@/lib/timers-server";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
-import { dayTitle, finalPot, loadGameDay, type EntryRow } from "@/lib/game-days";
+import { loadCycleCash } from "@/lib/cash";
+import { dayTitle, loadGameDay, type EntryRow } from "@/lib/game-days";
 import { fmt, getDictionary, type Dictionary } from "@/lib/i18n";
 import { hasWildcard } from "@/lib/points";
 import { isLuckyLoserCandidate, MAX_REBUYS, TWO_TABLES_AT } from "@/lib/tournament";
@@ -34,9 +35,9 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
   const { day, entries } = await loadGameDay(id);
   if (!day) notFound();
   if (day.status !== "live") redirect(`/spieltage/${id}`);
-  const [{ data: players }, pot, { data: timers }] = await Promise.all([
+  const [{ data: players }, cash, { data: timers }] = await Promise.all([
     supabase.from("players").select("id, nickname").eq("is_active", true).order("nickname"),
-    day.cycles ? finalPot(day.cycles.id) : Promise.resolve(0),
+    loadCycleCash(day.cycle_id),
     supabase.from("timers").select("*").eq("game_day_id", id).order("kind"),
   ]);
   const realtime = { url: getSupabaseUrl(), anonKey: getPublishableKey() };
@@ -183,7 +184,7 @@ export default async function LiveControl({ params }: { params: Promise<{ id: st
         </Card>
       ) : null}
 
-      <CashCard t={t} day={day} entries={entries} pot={pot} />
+      <CashCard t={t} day={day} cash={cash} />
     </div>
   );
 }

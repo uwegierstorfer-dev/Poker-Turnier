@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { logout } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui";
 import { getDictionary } from "@/lib/i18n";
-import { mfaGate } from "@/lib/mfa";
+import { mfaGate, mfaSecondsLeft } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
 import { AuthCard } from "../auth-card";
@@ -19,6 +19,7 @@ export default async function MfaChallengePage({ searchParams }: { searchParams:
   const target = safeNextPath(next);
   if (mfaGate({ aal: aal?.currentLevel, factors: user.factors, adminRole: false }) !== "challenge") redirect(target);
 
+  const now = new Date().getTime();
   return (
     <AuthCard
       title={t.mfa.challengeTitle}
@@ -31,7 +32,7 @@ export default async function MfaChallengePage({ searchParams }: { searchParams:
         </form>
       }
     >
-      <MfaChallengeForm t={t.mfa} next={target} />
+      <MfaChallengeForm t={t.mfa} next={target} seconds={mfaSecondsLeft(aal?.currentAuthenticationMethods, now)} />
       <p className="mt-4 text-xs text-muted-foreground">{t.mfa.lostDevice}</p>
     </AuthCard>
   );

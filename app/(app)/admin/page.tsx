@@ -6,8 +6,10 @@ import { getDictionary } from "@/lib/i18n";
 export default async function AdminPage() {
   const [{ supabase }, t] = await Promise.all([requireAdmin(), getDictionary()]);
   const { count: pending } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
+  const { count: requests } = await supabase.from("account_requests").select("id", { count: "exact", head: true }).eq("status", "open");
   const tiles = [
     { href: "/admin/nutzer", title: t.admin.users, text: t.admin.usersSubtitle, badge: pending ? `${pending} ${t.admin.pending}` : null },
+    { href: "/admin/antraege", title: t.admin.requests, text: t.admin.requestsSubtitle, badge: requests ? `${requests} ${t.admin.requestStatus.open}` : null },
     { href: "/admin/spieler", title: t.admin.players, text: t.admin.playersSubtitle, badge: null },
     { href: "/admin/kasse", title: t.admin.cash, text: t.admin.cashSubtitle, badge: null },
     { href: "/admin/push", title: t.admin.push, text: t.admin.pushSubtitle, badge: null },

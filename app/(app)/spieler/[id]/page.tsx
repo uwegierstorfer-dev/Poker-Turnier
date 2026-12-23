@@ -140,15 +140,17 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
                 />
               </CardBody>
             </Card>
-            <Card className="rail">
-              <CardHeader title={s.opponents} description={s.opponentsHint} />
+            <Card className="rail min-w-0">
+              <CardHeader title={s.opponents} description={fmt(s.opponentsHint, { name: player.nickname })} />
               <CardBody className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th className="px-3 py-2 font-medium">{s.opponent}</th>
-                      <th className="px-3 py-2 text-right font-medium">{s.common}</th>
-                      <th className="px-3 py-2 text-right font-medium">{s.record}</th>
+                      <th className="px-2 py-2 sm:px-3 font-medium">{s.opponent}</th>
+                      <th className="px-2 py-2 sm:px-3 text-right font-medium max-sm:hidden">{s.common}</th>
+                      <th className="px-2 py-2 sm:px-3 text-right font-medium">{fmt(s.aheadOf, { name: player.nickname })}</th>
+                      <th className="px-2 py-2 sm:px-3 text-right font-medium">{s.opponentAhead}</th>
+                      <th className="px-2 py-2 sm:px-3 text-right font-medium">{s.level}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -156,14 +158,17 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
                       const p = players.get(o.player_id)!;
                       return (
                         <tr key={o.player_id} className="border-b border-border/60 last:border-0">
-                          <td className="px-3 py-2">
+                          <td className="px-2 py-2 sm:px-3">
                             <PlayerLink id={p.id} name={p.nickname} />
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{o.duel.common}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            <Link href={`/auswertungen/duell?a=${id}&b=${p.id}`} className="hover:text-primary hover:underline">
-                              {o.duel.aAhead} : {o.duel.bAhead}
+                            <Link href={`/auswertungen/duell?a=${id}&b=${p.id}`} className="block whitespace-nowrap text-xs text-primary hover:underline">
+                              {s.compare} →
                             </Link>
+                          </td>
+                          <td className="px-2 py-2 sm:px-3 text-right tabular-nums text-muted-foreground max-sm:hidden">{o.duel.common}</td>
+                          <td className="px-2 py-2 sm:px-3 text-right font-semibold tabular-nums">{o.duel.aAhead}</td>
+                          <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{o.duel.bAhead}</td>
+                          <td className="px-2 py-2 sm:px-3 text-right tabular-nums text-muted-foreground">
+                            {o.duel.common - o.duel.aAhead - o.duel.bAhead}
                           </td>
                         </tr>
                       );

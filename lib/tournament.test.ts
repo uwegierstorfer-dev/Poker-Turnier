@@ -5,6 +5,8 @@ import {
   finalOrder,
   computePlaces,
   drawSeats,
+  countEntries,
+  countResults,
   gameDayCash,
   isLuckyLoserCandidate,
   lateSeat,
@@ -88,17 +90,39 @@ describe("isLuckyLoserCandidate", () => {
 });
 
 describe("Kasse", () => {
-  it("Preisgeld 35/30/20/15, Rest an Platz 1", () => {
-    expect(splitPrize(370, [35, 30, 20, 15])).toEqual([130, 111, 74, 55]);
-    expect(splitPrize(1240, PAYOUT_FINAL)).toEqual([310, 248, 186, 124, 62, 62, 62, 62, 62, 62]);
+  const fees = { buy_in: 20, final_fee: 5, rebuy_fee: 20, wildcard_fee: 10 };
+  const percents = [35, 30, 20, 15];
+  const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
+
+  it("rundet auf 5 €, Platz 1 gleicht aus", () => {
+    expect(splitPrize(370, percents)).toEqual({ payouts: [130, 110, 75, 55], rest: 0 });
+    expect(splitPrize(1240, PAYOUT_FINAL)).toEqual({ payouts: [320, 250, 185, 125, 60, 60, 60, 60, 60, 60], rest: 0 });
   });
-  it("Spieltag: 18 bezahlt, 5 Re-Buys, keine Wildcard", () => {
-    const entries = Array.from({ length: 18 }, (_, i) => ({ paid: true, rebuys: i < 5 ? 1 : 0, ll_played: false }));
-    const cash = gameDayCash({ buy_in: 20, final_fee: 5, rebuy_fee: 20, wildcard_fee: 10 }, entries);
-    expect(cash.prize).toBe(18 * 20 + 5 * 20);
+  it("krumme Beträge lassen einen Rest unter 5 €", () => {
+    const { payouts, rest } = splitPrize(363, percents);
+    expect(rest).toBe(3);
+    expect(sum(payouts)).toBe(360);
+  });
+  it("zahlt nie mehr aus als vorhanden, auch bei Mini-Beträgen und Minus", () => {
+    for (let total = -20; total <= 600; total++) {
+      for (const p of [percents, PAYOUT_FINAL, [25, 25, 25, 25]]) {
+        const { payouts, rest } = splitPrize(total, p);
+        expect(sum(payouts) + rest).toBe(Math.max(0, total));
+        expect(payouts.every((v) => v >= 0 && v % 5 === 0)).toBe(true);
+      }
+    }
+  });
+  it("Spieltag: 18 bezahlt, 5 Re-Buys, 4 Lucky Loser, 40 € Ausgaben", () => {
+    const entries = Array.from({ length: 18 }, (_, i) => ({ paid: true, rebuys: i < 5 ? 1 : 0, ll_played: i < 4 }));
+    const cash = gameDayCash(fees, countEntries(entries), { expenses: 40, final_pot_waived: false }, percents);
+    expect(cash.income).toBe(18 * 25 + 5 * 20 + 4 * 10);
     expect(cash.finalPot).toBe(90);
-    expect(cash.income).toBe(550);
-    expect(cash.payouts.reduce((s, v) => s + v, 0)).toBe(cash.prize);
+    expect(cash.prize).toBe(cash.income - 90 - 40);
+  });
+  it("Finaltopf auf 0: Anteil geht ins Preisgeld, Einnahmen bleiben", () => {
+    const counts = countResults(Array.from({ length: 20 }, () => ({ rebuys: 0, lucky_loser: false })));
+    const cash = gameDayCash(fees, counts, { expenses: 0, final_pot_waived: true }, percents);
+    expect(cash).toMatchObject({ income: 500, finalPot: 0, finalShare: 100, prize: 500 });
   });
 });
 

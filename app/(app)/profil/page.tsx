@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { logout } from "@/app/(auth)/actions";
 import { LocaleSwitch } from "@/components/locale-switch";
-import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
-import { getDictionary, getLocale } from "@/lib/i18n";
+import { canDownload, exportUntil } from "@/lib/account-requests";
+import type { Tables } from "@/lib/database.types";
+import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { PushSwitch } from "@/components/push-switch";
 import { SubmitButton } from "@/components/submit-button";
 import { getVapidKeys } from "@/lib/env";
 import { hasVerifiedTotp } from "@/lib/mfa";
-import { setStatsVisibility } from "./actions";
+import { setStatsVisibility, withdrawAccountRequest } from "./actions";
+import { AccountRequestForm } from "./account-request";
 import { DeleteAccountForm } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
@@ -20,6 +23,46 @@ export default async function ProfilePage() {
     : { data: null };
 
   const vapid = getVapidKeys();
+
+  const { data: requests } = await supabase
+    .from("account_requests")
+    .select("*")
+    .eq("user_id", user.id)
+    .neq("status", "withdrawn")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  const exportReq = requests?.find((r) => r.kind === "export");
+  const deleteReq = requests?.find((r) => r.kind === "delete");
+  // eslint-disable-next-line react-hooks/purity -- Serverkomponente, Zeitpunkt des Aufrufs ist gewollt
+  const downloadUntil = canDownload(exportReq, Date.now()) ? exportUntil(exportReq) : null;
+  const dateFmt = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeZone: "Europe/Berlin" });
+  const date = (d: string | Date) => dateFmt.format(new Date(d));
+
+  /** Stand eines offenen oder abgelehnten Antrags. */
+  const requestInfo = (r: Tables<"account_requests"> | undefined) => {
+    if (r?.status === "open")
+      return (
+        <Alert tone="warning" className="flex flex-col items-start gap-3">
+          <span>{fmt(t.account.openSince, { date: date(r.created_at) })}</span>
+          {r.reason ? <span className="whitespace-pre-line">{t.account.yourReason}: {r.reason}</span> : null}
+          <form action={withdrawAccountRequest}>
+            <input type="hidden" name="id" value={r.id} />
+            <SubmitButton size="sm" variant="secondary">
+              {t.account.withdraw}
+            </SubmitButton>
+          </form>
+        </Alert>
+      );
+    if (r?.status === "rejected")
+      return (
+        <Alert tone="warning" className="flex flex-col items-start gap-2">
+          <span>{fmt(t.account.rejectedOn, { date: date(r.decided_at!) })}</span>
+          <span className="whitespace-pre-line">{t.account.adminReason}: {r.decision_reason}</span>
+          <span>{t.account.rejectedRights}</span>
+        </Alert>
+      );
+    return null;
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,22 +150,31 @@ export default async function ProfilePage() {
       <Card className="rail">
         <CardHeader title={t.account.title} description={t.account.hint} />
         <CardBody className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <h3 className="text-sm font-semibold">{t.account.exportTitle}</h3>
             <p className="text-sm text-muted-foreground">{t.account.exportHint}</p>
-            <div>
-              {/* Download per normalem Link, damit der Browser die Datei speichert */}
-              <a
-                href="/export/meine-daten"
-                className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
-              >
-                {t.account.exportButton}
-              </a>
-            </div>
+            {downloadUntil ? (
+              <Alert tone="success" className="flex flex-col items-start gap-3">
+                <span>{fmt(t.account.approvedUntil, { date: date(downloadUntil) })}</span>
+                {exportReq?.decision_reason ? <span>{t.account.adminReason}: {exportReq.decision_reason}</span> : null}
+                {/* Download per normalem Link, damit der Browser die Datei speichert */}
+                <a href="/export/meine-daten" className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted">
+                  {t.account.exportButton}
+                </a>
+              </Alert>
+            ) : (
+              <>
+                {requestInfo(exportReq)}
+                {exportReq?.status === "open" ? null : <AccountRequestForm t={t} kind="export" />}
+              </>
+            )}
           </div>
-          <div className="flex flex-col gap-2 border-t border-border pt-5">
+          <div className="flex flex-col gap-3 border-t border-border pt-5">
             <h3 className="text-sm font-semibold text-danger">{t.account.deleteTitle}</h3>
-            <DeleteAccountForm t={t} />
+            <p className="text-sm text-muted-foreground">{t.account.deleteHint}</p>
+            <p className="text-sm text-muted-foreground">{t.account.deletePending}</p>
+            {requestInfo(deleteReq)}
+            {deleteReq?.status === "open" ? null : <DeleteAccountForm t={t} />}
           </div>
         </CardBody>
       </Card>

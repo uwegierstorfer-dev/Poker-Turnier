@@ -133,7 +133,8 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
 
       <h2>12. Speicherdauer</h2>
       <ul>
-        <li>Konto und Profilangaben: bis du dein Konto löschst oder ein Admin es löscht.</li>
+        <li>Konto und Profilangaben: bis das Konto auf deinen Antrag oder durch einen Admin gelöscht wird.</li>
+        <li>Anträge auf Auskunft oder Löschung mit Begründungen: bis das Konto gelöscht wird; die Begründung des Admins bleibt im Änderungsprotokoll.</li>
         <li>Geräte für Benachrichtigungen: bis du sie abschaltest, der Push-Dienst sie als abgelaufen meldet oder das Konto gelöscht wird.</li>
         <li>Turnierergebnisse: dauerhaft als Teil der Historie, nach Löschung des Kontos ohne Verbindung zu Kontaktdaten.</li>
         <li>Änderungsprotokoll: solange es zur Nachvollziehbarkeit der Turnierverwaltung nötig ist.</li>
@@ -149,8 +150,9 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
       </p>
       <p>
         Vieles kannst du direkt in der App erledigen: Im <Link href="/profil">Profil</Link> änderst du deine Angaben, verbirgst
-        dein Spielerprofil, lädst unter „Meine Daten“ alle zu dir gespeicherten Daten als Excel-Datei herunter oder löschst dein
-        Konto. Für alles andere genügt eine E-Mail an den Verantwortlichen (Abschnitt 1).
+        dein Spielerprofil und beantragst unter „Meine Daten“ eine Excel-Datei mit allen zu dir gespeicherten Daten oder die
+        Löschung deines Kontos. Ein Admin bearbeitet den Antrag, spätestens innerhalb eines Monats. Einen Grund musst du nicht
+        angeben; wird ein Antrag abgelehnt, nennen wir dir die Gründe. Für alles andere genügt eine E-Mail an den Verantwortlichen (Abschnitt 1).
       </p>
       <p>
         Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem Bundesland, in dem du wohnst.

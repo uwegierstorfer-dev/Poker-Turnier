@@ -34,7 +34,7 @@ Vor jedem Commit: lint, typecheck, test, build.
 - **Zwei-Faktor (TOTP, Supabase MFA)**: Regeln in `lib/mfa.ts` (Tests). Pflicht für Admins: `requireUser` leitet bei
   vorhandenem Faktor und Sitzung aal1 nach `/zwei-faktor`; Admin-Rechte (`isAdmin`) gelten nur mit aal2, ohne Faktor
   `adminNeedsMfa` und `requireAdmin` schickt nach `/profil/zwei-faktor?pflicht=1`. In der DB verlangen `is_admin`/`is_superadmin`
-  den Claim `aal = aal2`. Login und Mail-Links (`/auth/callback`) leiten bei Faktor erst zur Code-Abfrage. Admins können ihre
+  den Claim `aal = aal2`. Code-Eingabe höchstens 180 s ab Anmeldung (`mfaSecondsLeft`, amr-Zeitstempel), danach Abmeldung. Login und Mail-Links (`/auth/callback`) leiten bei Faktor erst zur Code-Abfrage. Admins können ihre
   2FA nicht selbst entfernen; Super-Admin setzt sie unter Admin > Konten zurück (`resetUserMfa`, Audit). Notfall für den
   letzten Super-Admin: Faktor im Supabase-Dashboard (Authentication > Users) löschen.
 - **Admins sind keine Spieler**: Nur Konten mit Rolle `user` dürfen mit einem Spieler verknüpft sein (DB-Check
@@ -78,10 +78,14 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   `rebuy_fee`, `wildcard_fee` (20/5/20/10 €, Finale 0). Archiv, Ranglisten-Trend und Startseite zeigen nur `closed`.
 - `registrations` (in/out, Finale: invited mit `rank`), `entries` (Tisch, bezahlt, Re-Buys, `out_seq` = Ausscheide-Reihenfolge,
   Lucky Loser). Plätze rechnet `computePlaces` aus `out_seq`; der Wildcard-Gewinner steigt mit gelöschtem `out_seq` wieder ein.
-- Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Preisgeld 35/30/20/15, Finale 25/20/15/10/5×6, Rest an Platz 1).
+- Regeln in `lib/tournament.ts` (Tischregelung, LL-Berechtigung, Finale 25/20/15/10/5×6; Auszahlungen auf 5 €, Platz 1 gleicht aus).
 - Abschluss schreibt `results` (source live) und Punkte; Wiederöffnen löscht nur die Live-Ergebnisse dieses Tages.
 - Seiten: `/spieltage`, `/spieltage/[id]` (Anmeldung, Live-Stand mit Auto-Refresh 5 s), `/spieltage/[id]/leitung` (Admin, Tablet),
   `/admin/kasse`. Kasse nur für Admins.
+- **Kasse** (`lib/cash.ts`, Rechnung `gameDayCash`): Werte je Zyklus in `cycle_cash` (Gebühren, Standard-Ausgaben, % Platz 1 bis 4);
+  ohne Zeile keine Kasse (vor 2023/24). Neuer Zyklus kopiert die Werte des vorherigen. `game_day_cash`: Ausgaben (mindern nur das
+  Preisgeld), Finaltopf-Verzicht mit Begründung (Anteil geht ins Preisgeld). Lesen nur Admins (RLS, aal2). Die Gebührenspalten in
+  `game_days` werden nicht mehr gelesen.
 - Browsertest: Testspieler und Test-Spieltage landen in der echten DB, danach wieder löschen (Zyklus-`ends_on` prüfen).
 
 ## Timer (Phase 4)
@@ -131,8 +135,11 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   Datenschutz lesen sie von dort (`OperatorAddress`, `operatorComplete`), solange unvollständig mit Entwurfshinweis.
 - Datenschutztext als Komponenten `app/(auth)/datenschutz/privacy-de.tsx` (verbindlich) und `privacy-en.tsx`; bei neuen
   Datenverarbeitungen (Dienste, Speicher, Exporte) beide anpassen und `legal.updated` hochsetzen.
-- Mitglieder laden ihre Daten unter `/export/meine-daten` (Excel) und löschen ihr Konto im Profil (`deleteOwnAccount`;
-  der letzte aktive Super-Admin kann sich nicht löschen). Spieler und Ergebnisse bleiben ohne Kontoverbindung.
+- **Datenanträge** (`account_requests`, Regeln `lib/account-requests.ts`): Mitglieder beantragen Datenauskunft und Kontolöschung im
+  Profil (Grund freiwillig, DSGVO), Admins entscheiden unter `/admin/antraege` mit Pflicht-Begründung. Freigegebene Auskunft:
+  14 Tage Download unter `/export/meine-daten` (Excel); freigegebene Löschung wird sofort ausgeführt. Admins nur für Benutzer,
+  Super-Admins für alle; eigene Auskunft darf nur ein Super-Admin selbst freigeben, eigene Löschung niemand. Der letzte aktive
+  Super-Admin ist nicht löschbar. Spieler und Ergebnisse bleiben ohne Kontoverbindung. Zeitstempel in Excel über `berlinTime`.
 - Standorte laut Nutzer: Webserver Frankfurt, Backups Frankreich, KVM-VPS Düsseldorf. Geplant: Supabase selbst gehostet auf
   dem VPS. Dann Datenschutz Abschnitte 6 bis 8 (DE und EN) anpassen; Merker als Kommentar in `privacy-de.tsx`.
 - Öffentliche Anleitung `/app-installieren` (Fußzeile, Profil).

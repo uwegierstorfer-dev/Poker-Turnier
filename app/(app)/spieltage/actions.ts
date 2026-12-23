@@ -64,6 +64,23 @@ export async function createGameDay(_prev: FormState, formData: FormData): Promi
       .single();
     if (error) return { error: t.common.error };
     cycleId = cycle.id;
+    // Kassenwerte des vorherigen Zyklus übernehmen (ohne Vorgänger gelten die Standardwerte der Tabelle).
+    const { data: prev } = await admin.from("cycle_cash").select("*, cycles!inner(number)").order("cycles(number)", { ascending: false }).limit(1).maybeSingle();
+    const { error: cashError } = await admin.from("cycle_cash").insert({
+      cycle_id: cycle.id,
+      ...(prev && {
+        buy_in: prev.buy_in,
+        final_fee: prev.final_fee,
+        rebuy_fee: prev.rebuy_fee,
+        wildcard_fee: prev.wildcard_fee,
+        default_expenses: prev.default_expenses,
+        payout_1: prev.payout_1,
+        payout_2: prev.payout_2,
+        payout_3: prev.payout_3,
+        payout_4: prev.payout_4,
+      }),
+    });
+    if (cashError) console.error("cycle_cash", cashError.message);
     await logAudit(ctx.user.id, "cycle.create", "cycle", cycle.id, { label: cycle.label, number: cycle.number });
   } else {
     const { data: running } = await admin.from("cycles").select("id").eq("status", "running").maybeSingle();
@@ -81,6 +98,8 @@ export async function createGameDay(_prev: FormState, formData: FormData): Promi
     .select("id")
     .single();
   if (error) return { error: t.common.error };
+  const { data: cash } = await admin.from("cycle_cash").select("default_expenses").eq("cycle_id", cycleId).maybeSingle();
+  if (cash?.default_expenses) await admin.from("game_day_cash").insert({ game_day_id: day.id, expenses: cash.default_expenses });
   await logAudit(ctx.user.id, "gameday.create", "game_day", day.id, { number, played_on });
   refresh();
   redirect(`/spieltage/${day.id}`);

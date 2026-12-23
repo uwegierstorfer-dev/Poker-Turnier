@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasVerifiedTotp, mfaGate, normalizeTotpCode } from "./mfa";
+import { hasVerifiedTotp, mfaGate, mfaSecondsLeft, normalizeTotpCode } from "./mfa";
 
 const verified = [{ factor_type: "totp", status: "verified" }];
 const unverified = [{ factor_type: "totp", status: "unverified" }];
@@ -38,5 +38,18 @@ describe("normalizeTotpCode", () => {
     expect(normalizeTotpCode("1234567")).toBeNull();
     expect(normalizeTotpCode("12a456")).toBeNull();
     expect(normalizeTotpCode("")).toBeNull();
+  });
+});
+
+describe("Frist für die Code-Eingabe", () => {
+  const t0 = 1_800_000_000;
+  it("läuft ab dem letzten Anmeldeschritt 180 Sekunden", () => {
+    expect(mfaSecondsLeft([{ timestamp: t0 }], t0 * 1000)).toBe(180);
+    expect(mfaSecondsLeft([{ timestamp: t0 - 50 }, { timestamp: t0 }], (t0 + 100) * 1000)).toBe(80);
+    expect(mfaSecondsLeft([{ timestamp: t0 }], (t0 + 180) * 1000)).toBe(0);
+  });
+  it("ohne Zeitstempel abgelaufen, bei Uhrabweichung höchstens 180", () => {
+    expect(mfaSecondsLeft([], t0 * 1000)).toBe(0);
+    expect(mfaSecondsLeft([{ timestamp: t0 + 30 }], t0 * 1000)).toBe(180);
   });
 });

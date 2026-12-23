@@ -15,7 +15,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           ? { tone: "danger" as const, text: t.auth.blocked }
           : hinweis === "geloescht"
             ? { tone: "success" as const, text: t.auth.accountDeleted }
-            : null;
+            : hinweis === "code-abgelaufen"
+              ? { tone: "warning" as const, text: t.mfa.expired }
+              : null;
   return (
     <AuthCard
       title={t.auth.loginTitle}
