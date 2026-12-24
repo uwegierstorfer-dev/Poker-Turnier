@@ -50,7 +50,7 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         <li>Only admins see email addresses and mobile numbers.</li>
         <li>
           Admins can export or print rankings, game days and player profiles as Excel files to organise the group. Changes made
-          by admins are logged with time and person (Art. 6(1)(f) GDPR: traceability and protection against errors or misuse).
+          by admins and tournament directors are logged with time and person (Art. 6(1)(f) GDPR: traceability and protection against errors or misuse).
         </li>
       </ul>
 

@@ -3,7 +3,7 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type Role = "user" | "timer" | "admin" | "superadmin";
+type Role = "user" | "timer" | "director" | "admin" | "superadmin";
 type Status = "pending" | "active" | "blocked";
 type CycleStatus = "planned" | "running" | "closed";
 type GameDayKind = "regular" | "final" | "small_final" | "ladies";

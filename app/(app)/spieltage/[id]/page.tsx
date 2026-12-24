@@ -8,7 +8,7 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
-import { canEditDay } from "@/lib/roles";
+import { canEditDay, canRunDay } from "@/lib/roles";
 import { getAppSettings } from "@/lib/settings";
 import { kindHidden } from "@/lib/special-rounds";
 import { createClient } from "@/lib/supabase/server";
@@ -16,27 +16,32 @@ import { deleteGameDay, inviteNext, reopenGameDay, setMyRegistration, setRegistr
 import { finalSelection } from "@/lib/final";
 import { LiveBoard } from "../board";
 import { TiePicker } from "../tie-picker";
-import { ClosedDateCard, EditGameDayForm } from "../forms";
+import { ClosedDateCard, EditGameDayForm, RegisterPlayerForm } from "../forms";
 
 export default async function GameDayDetail({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, { profile, isAdmin }, t, locale] = await Promise.all([params, requireMember(), getDictionary(), getLocale()]);
+  const [{ id }, { profile, isAdmin, canRunDays }, t, locale] = await Promise.all([params, requireMember(), getDictionary(), getLocale()]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { day, entries, registrations } = await loadGameDay(id);
   if (!day) notFound();
   const isSuperadmin = isAdmin && profile.role === "superadmin";
   // Abgeschlossene Spieltage und Zyklen ändern nur Super-Admins.
   const canEdit = isAdmin && canEditDay(profile.role, day.status, day.cycles?.status);
+  // Durchführen (Anmeldungen, Start, Live-Erfassung) dürfen zusätzlich Spielleiter.
+  const canRun = canRunDays && canRunDay(profile.role, day.status, day.cycles?.status);
   const nextSel =
     canEdit && day.kind === "final" && day.status !== "closed"
       ? await finalSelection(day.cycle_id, new Set(registrations.map((r) => r.player_id)), 1)
       : null;
   const supabase = await createClient();
-  const [{ data: cycleDays }, settings, { data: resultRows }] = await Promise.all([
+  const [{ data: cycleDays }, settings, { data: resultRows }, { data: players }] = await Promise.all([
     supabase.from("game_days").select("id, number, kind").eq("cycle_id", day.cycle_id).order("number"),
     getAppSettings(),
     day.status === "closed"
       ? supabase.from("results").select(DAY_RESULT_COLUMNS).eq("game_day_id", day.id)
       : Promise.resolve({ data: [] as DayResult[] }),
+    canRun && day.status === "planned" && day.kind === "regular"
+      ? supabase.from("players").select("id, nickname").eq("is_active", true).order("nickname")
+      : Promise.resolve({ data: null }),
   ]);
   // Blättern im Zyklus: vorheriger und nächster Spieltag (ausgeblendete Sonderrunden nur für Admins).
   const order = (cycleDays ?? []).filter((d) => d.id === day.id || isAdmin || !kindHidden(settings.rankings_hidden, d.kind));
@@ -44,6 +49,8 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
   const prev = pos > 0 ? order[pos - 1] : null;
   const next = pos >= 0 && pos < order.length - 1 ? order[pos + 1] : null;
   const results = sortResults((resultRows ?? []) as DayResult[], locale);
+  const answered = new Set(registrations.map((r) => r.player_id));
+  const unanswered = (players ?? []).filter((p) => !answered.has(p.id));
   const mine = profile.player_id ? registrations.find((r) => r.player_id === profile.player_id) : undefined;
   const canRegister = day.status === "planned" && profile.player_id && (day.kind === "regular" || mine);
 
@@ -70,8 +77,8 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
             <ButtonLink href="/spieltage" variant="secondary">
               {t.common.back}
             </ButtonLink>
-            {canEdit && day.status === "live" ? <ButtonLink href={`/spieltage/${day.id}/leitung`}>{t.gameDays.openControl}</ButtonLink> : null}
-            {canEdit && day.status === "planned" ? (
+            {canRun && day.status === "live" ? <ButtonLink href={`/spieltage/${day.id}/leitung`}>{t.gameDays.openControl}</ButtonLink> : null}
+            {canRun && day.status === "planned" ? (
               <form action={startLive}>
                 <input type="hidden" name="id" value={day.id} />
                 <ConfirmSubmitButton confirmText={t.gameDays.startConfirm} pendingText={t.common.saving}>
@@ -129,8 +136,9 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
       ) : null}
 
       {day.status === "planned" ? (
-        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={canEdit} registrations={registrations} nextSel={nextSel} />
+        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} canSet={canRun} registrations={registrations} nextSel={nextSel} />
       ) : null}
+      {unanswered.length ? <RegisterPlayerForm t={t} id={day.id} players={unanswered} /> : null}
 
       {day.status === "live" ? (
         <>
@@ -174,14 +182,15 @@ function Registrations({
   t,
   dayId,
   isFinal,
-  isAdmin,
+  canSet,
   registrations,
   nextSel,
 }: {
   t: Dictionary;
   dayId: string;
   isFinal: boolean;
-  isAdmin: boolean;
+  /** Zusagen und Absagen für andere setzen (Admins und Spielleiter). */
+  canSet: boolean;
   registrations: RegistrationRow[];
   nextSel: Awaited<ReturnType<typeof finalSelection>> | null;
 }) {
@@ -209,7 +218,7 @@ function Registrations({
                         {isFinal && r.rank ? <span className="mr-2 text-xs text-muted-foreground">{fmt(t.gameDays.rank, { n: r.rank })}</span> : null}
                         {r.players?.nickname}
                       </span>
-                      {isAdmin ? (
+                      {canSet ? (
                         <span className="flex gap-1">
                           {(["in", "out"] as const)
                             .filter((s) => s !== r.status)
@@ -233,7 +242,7 @@ function Registrations({
           </Card>
         );
       })}
-      {isFinal && isAdmin && nextSel ? (
+      {isFinal && nextSel ? (
         <form action={inviteNext} className="md:col-span-3">
           <input type="hidden" name="id" value={dayId} />
           <TiePicker t={t} tied={nextSel.tied} slots={nextSel.slots} />

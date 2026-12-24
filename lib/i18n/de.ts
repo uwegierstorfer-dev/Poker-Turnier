@@ -28,7 +28,7 @@ export const de = {
     imprint: "Impressum",
     privacy: "Datenschutz",
   },
-  roles: { user: "Benutzer", timer: "Timer", admin: "Admin", superadmin: "Super-Admin" },
+  roles: { user: "Benutzer", timer: "Timer", director: "Spielleiter", admin: "Admin", superadmin: "Super-Admin" },
   status: { pending: "Wartet auf Freigabe", active: "Aktiv", blocked: "Gesperrt" },
   auth: {
     showPassword: "Passwort anzeigen",
@@ -117,7 +117,7 @@ export const de = {
     requestsHint: "{count} Antrag/Anträge auf Datenauskunft oder Kontolöschung offen.",
   },
   profile: {
-    adminNoPlayer: "Verwaltungskonto: Admins und Super-Admins sind keinem Spieler zugeordnet. Zum Mitspielen dient ein eigenes Benutzer-Konto.",
+    adminNoPlayer: "Verwaltungskonto: Spielleiter, Admins und Super-Admins sind keinem Spieler zugeordnet. Zum Mitspielen dient ein eigenes Benutzer-Konto.",
     statsTitle: "Mein Spielerprofil",
     statsPublic: "Deine Statistiken (Profil, Head-to-Head, Rekorde) sind für alle Mitglieder sichtbar. Ranglisten und Archiv zeigen dich immer.",
     statsHidden: "Deine Statistiken sind verborgen; nur du und die Admins sehen sie. Ranglisten und Archiv zeigen dich weiterhin.",
@@ -142,9 +142,10 @@ export const de = {
     rankingTabs: "Finals für Benutzer",
     rankingTabsHint: "Häkchen = Runde ist für Benutzer im Ranglisten-Reiter Finals und im Archiv sichtbar. Admins sehen immer alles.",
     statsBoxesHint: "Häkchen = Box ist auf der Seite Auswertungen für Benutzer sichtbar. Admins sehen immer alle Boxen.",
+    directorRoleHint: "Spielleiter: sieht alles wie ein Benutzer, setzt Zu- und Absagen, startet den Spieltag, erfasst und schließt ihn ab und bedient den Timer. Kein Zugriff auf Verwaltung und Kasse, kein Spieler am Konto, Zwei-Faktor freiwillig. Eigene E-Mail-Adresse nötig.",
     timerRoleHint: "Timer-Konto: für Geräte im Raum (iPad, Monitor, TV). Sieht und bedient nur den Timer, ohne Zwei-Faktor. Eigene E-Mail-Adresse nötig, z. B. name+timer@gmail.com.",
-    linkedNoAdmin: "Dieses Konto ist mit einem Spieler verknüpft und bleibt deshalb Benutzer. Für Admin-Rechte bitte ein eigenes, zweites Konto mit anderer E-Mail-Adresse einladen.",
-    roleHint: "Admins und Super-Admins sind reine Verwaltungskonten ohne Spieler. Wer auch mitspielt, braucht zusätzlich ein Benutzer-Konto mit eigener E-Mail-Adresse und eigenem Login.",
+    linkedNoAdmin: "Dieses Konto ist mit einem Spieler verknüpft und bleibt deshalb Benutzer. Für andere Rollen bitte ein eigenes, zweites Konto mit anderer E-Mail-Adresse einladen.",
+    roleHint: "Spielleiter, Admins und Super-Admins sind reine Verwaltungskonten ohne Spieler. Wer auch mitspielt, braucht zusätzlich ein Benutzer-Konto mit eigener E-Mail-Adresse und eigenem Login.",
     privacyAck: "Datenschutzerklärung zur Kenntnis genommen",
     privacyAckAt: "am {date} (Fassung {version})",
     privacyAckNone: "nicht erfasst (Konto vor Dezember 2026 angelegt)",
@@ -299,7 +300,7 @@ export const de = {
     noResults: "Für diesen Spieltag gibt es keine Ergebnisse.",
   },
   players: {
-    accountNotUser: "Nur Konten mit der Rolle Benutzer können mit einem Spieler verknüpft werden. Admins und Super-Admins spielen mit einem eigenen Benutzer-Konto.",
+    accountNotUser: "Nur Konten mit der Rolle Benutzer können mit einem Spieler verknüpft werden. Spielleiter, Admins und Super-Admins spielen mit einem eigenen Benutzer-Konto.",
     title: "Spieler",
     subtitle: "Spieler anlegen, pflegen, zusammenführen und mit Konten verknüpfen",
     nickname: "Spielername",
@@ -404,6 +405,8 @@ export const de = {
     decline: "Ich sage ab",
     inviteNext: "Nächsten Nachrücker einladen",
     rank: "Rang {n}",
+    registerFor: "Spieler an- oder abmelden",
+    registerForHint: "Für alle, die noch nicht geantwortet haben, z. B. nach einem Anruf.",
     setIn: "Zusage",
     setOut: "Absage",
     errors: {

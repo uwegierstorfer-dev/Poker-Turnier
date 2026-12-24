@@ -50,7 +50,7 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         <li>E-Mail-Adresse und Mobilnummer sehen nur die Admins.</li>
         <li>
           Admins können Ranglisten, Spieltage und Spielerprofile als Excel-Datei exportieren oder drucken, um die Runde zu
-          organisieren. Änderungen der Admins werden mit Zeitpunkt und handelnder Person protokolliert (Art. 6 Abs. 1 lit. f
+          organisieren. Änderungen der Admins und Spielleiter werden mit Zeitpunkt und handelnder Person protokolliert (Art. 6 Abs. 1 lit. f
           DSGVO: Nachvollziehbarkeit und Schutz vor Fehlern oder Missbrauch).
         </li>
       </ul>

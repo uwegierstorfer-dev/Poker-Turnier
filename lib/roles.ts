@@ -6,7 +6,7 @@ import type { AccountStatus, CycleStatusType, GameDayStatusType, UserRole } from
  * - Superadmins dürfen alles, außer sich selbst die Rolle zu nehmen oder sich zu sperren.
  */
 
-export const ROLE_RANK: Record<UserRole, number> = { user: 0, timer: 0, admin: 1, superadmin: 2 };
+export const ROLE_RANK: Record<UserRole, number> = { user: 0, timer: 0, director: 0, admin: 1, superadmin: 2 };
 
 export function isAdminRole(role: UserRole | null | undefined): boolean {
   return role === "admin" || role === "superadmin";
@@ -15,6 +15,11 @@ export function isAdminRole(role: UserRole | null | undefined): boolean {
 /** Timer-Konto: Gerät im Raum (iPad, Monitor, TV), sieht und bedient nur den Timer. */
 export function isTimerRole(role: UserRole | null | undefined): boolean {
   return role === "timer";
+}
+
+/** Spielleiter: führt durch den Abend, sieht sonst alles wie ein Benutzer; kein Spieler am Konto. */
+export function isDirectorRole(role: UserRole | null | undefined): boolean {
+  return role === "director";
 }
 
 /** Darf `actor` das Konto mit Rolle `target` bearbeiten (Status, Stammdaten)? */
@@ -27,7 +32,7 @@ export function canManage(actor: UserRole, target: UserRole, isSelf = false): bo
 
 /** Welche Rollen darf `actor` vergeben (Einladung oder Rollenwechsel)? */
 export function assignableRoles(actor: UserRole): UserRole[] {
-  if (actor === "superadmin") return ["user", "timer", "admin", "superadmin"];
+  if (actor === "superadmin") return ["user", "timer", "director", "admin", "superadmin"];
   if (actor === "admin") return ["user"];
   return [];
 }
@@ -44,6 +49,15 @@ export function canChangeRole(actor: UserRole, target: UserRole, next: UserRole,
 export function canEditDay(actor: UserRole, dayStatus: GameDayStatusType, cycleStatus: CycleStatusType | null | undefined): boolean {
   if (actor === "superadmin") return true;
   return actor === "admin" && dayStatus !== "closed" && cycleStatus !== "closed";
+}
+
+/**
+ * Spieltag durchführen (Anmeldungen, Start, Live-Erfassung, Abschluss): wie `canEditDay`, dazu Spielleiter bei geplanten und
+ * laufenden Spieltagen. Termin, Löschen, Finale anlegen und Nachrücker bleiben bei `canEditDay`.
+ */
+export function canRunDay(actor: UserRole, dayStatus: GameDayStatusType, cycleStatus: CycleStatusType | null | undefined): boolean {
+  if (isDirectorRole(actor)) return dayStatus !== "closed" && cycleStatus !== "closed";
+  return canEditDay(actor, dayStatus, cycleStatus);
 }
 
 /** Ein schon eingetragenes Datum ändern nur Super-Admins; ein fehlendes (z. B. beim Finale) trägt jeder Admin ein. */

@@ -11,7 +11,7 @@ import { loadTimerContext, timerLabels, timerProps } from "@/lib/timer-page";
 import { createTimer } from "./actions";
 
 export default async function TimerPage() {
-  const [{ isAdmin, canControlTimer, isTimer }, t, ctx] = await Promise.all([
+  const [{ canRunDays, canControlTimer, isTimer }, t, ctx] = await Promise.all([
     requireMember({ allowTimer: true }),
     getDictionary(),
     loadTimerContext(),
@@ -28,7 +28,7 @@ export default async function TimerPage() {
                   {t.nav.gameDays} →
                 </Link>
               ) : null}
-              {isAdmin ? (
+              {canRunDays ? (
                 <Link href="/timer/test" className="text-primary hover:underline">
                   {t.timer.test.open} →
                 </Link>
@@ -49,7 +49,7 @@ export default async function TimerPage() {
         description={`${dayTitle(t, ctx.day)} · ${ctx.day.cycles?.label ?? ""}`}
         action={
           <>
-            {isAdmin ? (
+            {canRunDays ? (
               <ButtonLink href="/timer/test" variant="ghost">
                 {t.timer.test.open}
               </ButtonLink>
@@ -98,7 +98,7 @@ export default async function TimerPage() {
           </LiveTimer>
         ) : null}
       </div>
-      {isAdmin ? (
+      {canRunDays ? (
         <div className="flex flex-wrap gap-2">
           {!ctx.main ? (
             <form action={createTimer}>

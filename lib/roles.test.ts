@@ -6,8 +6,10 @@ import {
   canChangeRole,
   canEditDay,
   canManage,
+  canRunDay,
   cashLock,
   isAdminRole,
+  isDirectorRole,
   isTimerRole,
   statusAfterUnblock,
 } from "./roles";
@@ -37,6 +39,36 @@ describe("Rollenrechte", () => {
     expect(canManage("admin", "timer")).toBe(false);
     expect(isTimerRole("timer")).toBe(true);
     expect(isAdminRole("timer")).toBe(false);
+  });
+});
+
+describe("Spielleiter", () => {
+  it("vergibt und verwaltet nur der Super-Admin", () => {
+    expect(assignableRoles("superadmin")).toContain("director");
+    expect(assignableRoles("admin")).not.toContain("director");
+    expect(canManage("admin", "director")).toBe(false);
+    expect(canManage("director", "user")).toBe(false);
+    expect(assignableRoles("director")).toEqual([]);
+    expect(isAdminRole("director")).toBe(false);
+    expect(isDirectorRole("director")).toBe(true);
+  });
+  it("führt geplante und laufende Spieltage durch, abgeschlossene nicht", () => {
+    expect(canRunDay("director", "planned", "running")).toBe(true);
+    expect(canRunDay("director", "live", "running")).toBe(true);
+    expect(canRunDay("director", "closed", "running")).toBe(false);
+    expect(canRunDay("director", "live", "closed")).toBe(false);
+  });
+  it("ändert weder Termine noch Kasse", () => {
+    expect(canEditDay("director", "planned", "running")).toBe(false);
+    expect(canChangeDate("director", null, "2027-01-10")).toBe(false);
+    expect(cashLock("director", "running", [])).toBe("all");
+  });
+  it("Durchführen: Admins wie bisher, Benutzer und Timer-Konten nicht", () => {
+    expect(canRunDay("admin", "live", "running")).toBe(true);
+    expect(canRunDay("admin", "closed", "running")).toBe(false);
+    expect(canRunDay("superadmin", "closed", "closed")).toBe(true);
+    expect(canRunDay("user", "live", "running")).toBe(false);
+    expect(canRunDay("timer", "live", "running")).toBe(false);
   });
 });
 

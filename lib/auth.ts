@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Tables } from "@/lib/database.types";
 import { mfaGate } from "@/lib/mfa";
-import { isAdminRole, isTimerRole } from "@/lib/roles";
+import { isAdminRole, isDirectorRole, isTimerRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
 export type Profile = Tables<"profiles">;
@@ -53,14 +53,24 @@ export async function requireMember(opts: { allowTimer?: boolean } = {}) {
   if (ctx.profile.status !== "active") redirect("/freigabe");
   const isTimer = isTimerRole(ctx.profile.role);
   if (isTimer && !opts.allowTimer) redirect("/timer");
-  return { ...ctx, isTimer, canControlTimer: ctx.isAdmin || isTimer };
+  /** Spieltage durchführen: Admins (mit Zwei-Faktor) und Spielleiter; je Spieltag zusätzlich `canRunDay` prüfen. */
+  const canRunDays = ctx.isAdmin || isDirectorRole(ctx.profile.role);
+  return { ...ctx, isTimer, canRunDays, canControlTimer: canRunDays || isTimer };
 }
 
-/** Timer bedienen: Admins (mit Zwei-Faktor) und Timer-Konten. */
+/** Timer bedienen: Admins (mit Zwei-Faktor), Spielleiter und Timer-Konten. */
 export async function requireTimerControl() {
   const ctx = await requireMember({ allowTimer: true });
   if (ctx.adminNeedsMfa) redirect("/profil/zwei-faktor?pflicht=1");
   if (!ctx.canControlTimer) redirect("/timer");
+  return ctx;
+}
+
+/** Spieltag durchführen (Start, Live-Erfassung, Abschluss): Admins (mit Zwei-Faktor) und Spielleiter. */
+export async function requireDayControl() {
+  const ctx = await requireMember();
+  if (ctx.adminNeedsMfa) redirect("/profil/zwei-faktor?pflicht=1");
+  if (!ctx.canRunDays) redirect("/");
   return ctx;
 }
 

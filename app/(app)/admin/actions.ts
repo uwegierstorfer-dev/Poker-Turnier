@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type FormState = { error?: string; success?: string; values?: Record<string, string> };
 
-const ROLES = ["user", "timer", "admin", "superadmin"] as const;
+const ROLES = ["user", "timer", "director", "admin", "superadmin"] as const;
 const BAN_FOREVER = "876000h";
 
 /** Lädt Ziel-Konto und prüft, ob der angemeldete Admin es verwalten darf. */

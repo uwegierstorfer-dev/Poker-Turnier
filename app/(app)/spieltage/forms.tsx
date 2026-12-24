@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Card, CardBody, CardHeader, Field, Input, Select } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n/types";
-import { addEntry, createGameDay, updateClosedDate, updateGameDay, type FormState } from "./actions";
+import { addEntry, createGameDay, setRegistrationFor, updateClosedDate, updateGameDay, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -128,5 +128,36 @@ export function AddEntryForm({ t, id, players }: { t: Dictionary; id: string; pl
         </SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Zusage oder Absage für einen Spieler eintragen, der noch nicht geantwortet hat (z. B. nach einem Anruf). */
+export function RegisterPlayerForm({ t, id, players }: { t: Dictionary; id: string; players: { id: string; nickname: string }[] }) {
+  return (
+    <Card className="rail">
+      <CardHeader title={t.gameDays.registerFor} description={t.gameDays.registerForHint} />
+      <CardBody>
+        {/* key: nach dem Eintragen ist der Spieler aus der Liste, die Auswahl beginnt von vorn */}
+        <form action={setRegistrationFor} key={players.length} className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="id" value={id} />
+          <Field label={t.gameDays.live.choose} htmlFor="register_player" className="min-w-48 flex-1">
+            <Select id="register_player" name="player_id" required defaultValue="">
+              <option value="">–</option>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nickname}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <SubmitButton name="status" value="in" pendingText={t.common.saving}>
+            {t.gameDays.setIn}
+          </SubmitButton>
+          <SubmitButton name="status" value="out" variant="secondary" pendingText={t.common.saving}>
+            {t.gameDays.setOut}
+          </SubmitButton>
+        </form>
+      </CardBody>
+    </Card>
   );
 }

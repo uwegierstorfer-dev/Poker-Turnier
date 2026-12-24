@@ -113,6 +113,7 @@ export default async function UsersPage() {
           {me.role === "superadmin" ? (
             <>
               <p className="mt-3 text-xs text-muted-foreground">{t.admin.roleHint}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t.admin.directorRoleHint}</p>
               <p className="mt-1 text-xs text-muted-foreground">{t.admin.timerRoleHint}</p>
             </>
           ) : null}

@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { requireAdmin, requireMember, requireSuperadmin, type Profile } from "@/lib/auth";
+import { requireAdmin, requireDayControl, requireMember, requireSuperadmin, type Profile } from "@/lib/auth";
 import { cycleRange } from "@/lib/cycle-range";
 import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { pointsFor } from "@/lib/points";
-import { canChangeDate, canEditDay } from "@/lib/roles";
+import { canChangeDate, canEditDay, canRunDay } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { finalSelection } from "@/lib/final";
 import { ensureTimer, timerAutomation } from "@/lib/timers-server";
@@ -37,6 +37,9 @@ type Day = NonNullable<Awaited<ReturnType<typeof loadDay>>>;
 
 /** Abgeschlossene Spieltage und Spieltage abgeschlossener Zyklen ändern nur Super-Admins. */
 const mayEdit = (ctx: { profile: Profile }, day: Day) => canEditDay(ctx.profile.role, day.status, day.cycles?.status);
+
+/** Durchführen (Anmeldungen, Start, Live-Erfassung, Abschluss) dürfen zusätzlich Spielleiter. */
+const mayRun = (ctx: { profile: Profile }, day: Day) => canRunDay(ctx.profile.role, day.status, day.cycles?.status);
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -214,12 +217,12 @@ export async function setMyRegistration(formData: FormData) {
 
 const regForInput = z.object({ id, player_id: id, status: z.enum(["invited", "in", "out"]) });
 
-/** Admin setzt die Anmeldung für einen Spieler (z. B. telefonische Zusage). */
+/** Admin oder Spielleiter setzt die Anmeldung für einen Spieler (z. B. telefonische Zusage). */
 export async function setRegistrationFor(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const { id: dayId, player_id, status } = regForInput.parse(Object.fromEntries(formData));
   const day = await loadDay(dayId);
-  if (!day || !mayEdit(ctx, day)) return;
+  if (!day || !mayRun(ctx, day)) return;
   const admin = createAdminClient();
   await admin.from("registrations").upsert({ game_day_id: dayId, player_id, status }, { onConflict: "game_day_id,player_id" });
   await logAudit(ctx.user.id, "registration.set", "game_day", dayId, { player_id, status });
@@ -294,7 +297,7 @@ export async function inviteNext(formData: FormData) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Live-Erfassung (Admin am Tablet)                                             */
+/* Live-Erfassung (Admin oder Spielleiter am Tablet)                            */
 /* -------------------------------------------------------------------------- */
 
 async function entriesOf(dayId: string) {
@@ -305,10 +308,10 @@ async function entriesOf(dayId: string) {
 
 /** Spieltag starten: Zugesagte werden als Teilnehmer übernommen (Check-in). */
 export async function startLive(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "planned" || !mayEdit(ctx, day)) return;
+  if (!day || day.status !== "planned" || !mayRun(ctx, day)) return;
   const admin = createAdminClient();
   const { data: regs } = await admin.from("registrations").select("player_id").eq("game_day_id", dayId).eq("status", "in");
   if (regs?.length) {
@@ -327,14 +330,14 @@ const addInput = z.object({ id, player_id: z.union([z.literal(""), id]), nicknam
 
 /** Teilnehmer dazunehmen (spontan, Gast oder Late-Buy-In). Neue Namen werden als Spieler angelegt. */
 export async function addEntry(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const t = await getDictionary();
   const parsed = addInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success || (!parsed.data.player_id && !parsed.data.nickname)) return { error: t.gameDays.errors.choosePlayer };
   const { id: dayId, nickname } = parsed.data;
   const day = await loadDay(dayId);
   if (!day || day.status !== "live") return { error: t.common.error };
-  if (!mayEdit(ctx, day)) return { error: t.common.noAccess };
+  if (!mayRun(ctx, day)) return { error: t.common.noAccess };
   const admin = createAdminClient();
 
   let playerId = parsed.data.player_id;
@@ -361,12 +364,12 @@ export async function addEntry(_prev: FormState, formData: FormData): Promise<Fo
 }
 
 async function entryFor(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const entryId = id.parse(str(formData, "entry_id"));
   const admin = createAdminClient();
   const { data: entry } = await admin.from("entries").select("*, game_days(status, cycles(status))").eq("id", entryId).maybeSingle();
   if (!entry || entry.game_days?.status !== "live") return null;
-  if (!canEditDay(ctx.profile.role, entry.game_days.status, entry.game_days.cycles?.status)) return null;
+  if (!canRunDay(ctx.profile.role, entry.game_days.status, entry.game_days.cycles?.status)) return null;
   return { ctx, admin, entry };
 }
 
@@ -411,10 +414,10 @@ export async function bust(formData: FormData) {
 
 /** Letztes Ausscheiden rückgängig machen. */
 export async function undoBust(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
+  if (!day || day.status !== "live" || !mayRun(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const last = entries.filter((e) => e.out_seq != null).sort((a, b) => (b.out_seq ?? 0) - (a.out_seq ?? 0))[0];
   if (!last) return;
@@ -450,10 +453,10 @@ export async function setWildcardWinner(formData: FormData) {
 
 /** Tische auslosen bzw. die verbliebenen Spieler neu setzen (Finale und ab 9 Verbliebenen an einen Tisch). */
 export async function drawTables(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
+  if (!day || day.status !== "live" || !mayRun(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const active = activeEntries(entries);
   if (active.length === 0) return;
@@ -475,10 +478,10 @@ export async function drawTables(formData: FormData) {
 
 /** Abschließen: Plätze und Punkte in die Ergebnisse übernehmen. */
 export async function closeGameDay(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
+  if (!day || day.status !== "live" || !mayRun(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const places = computePlaces(entries);
   if (!places) return;

@@ -24,7 +24,7 @@ Vor jedem Commit: lint, typecheck, test, build.
 
 - **Texte immer zweisprachig**: `lib/i18n/de.ts` und `en.ts` (Test prüft gleiche Schlüssel). Server: `getDictionary()`,
   Client-Komponenten bekommen `t` als Prop. Sprache aus Cookie `locale`, sonst Browser, sonst Deutsch.
-- **Rollen** `user | admin | superadmin`, **Status** `pending | active | blocked`. Regeln in `lib/roles.ts`
+- **Rollen** `user | timer | director | admin | superadmin`, **Status** `pending | active | blocked`. Regeln in `lib/roles.ts`
   (Admins verwalten nur Benutzer; niemand ändert sich selbst; mindestens ein aktiver Super-Admin).
 - **Zugriff**: `requireUser` (auch pending), `requireMember` (nur aktiv), `requireAdmin`, `requireSuperadmin` in `lib/auth.ts`.
 - **Secret Key** nur in `lib/supabase/admin.ts` für Admin-Aktionen nach Rechteprüfung. Rolle, Status und Spieler-Verknüpfung
@@ -35,7 +35,7 @@ Vor jedem Commit: lint, typecheck, test, build.
   `statusAfterUnblock` (`lib/roles.ts`); Zähler, Hinweise und `daily_report` zeigen nur bestätigte Konten.
 - **Abgeschlossenes ändern nur Super-Admins**: `canEditDay` (Spieltag oder Zyklus closed), `canChangeDate` (eingetragenes Datum,
   auch bei geplanten Tagen), `cashLock` (Kassenwerte), Zusammenführen von Spielern mit Ergebnissen. Neue Aktionen auf
-  Spieltagen immer gegen `canEditDay` prüfen.
+  Spieltagen immer gegen `canEditDay` prüfen (Durchführung am Abend: `canRunDay`).
 - **Zwei-Faktor (TOTP, Supabase MFA)**: Regeln in `lib/mfa.ts` (Tests). Pflicht für Admins: `requireUser` leitet bei
   vorhandenem Faktor und Sitzung aal1 nach `/zwei-faktor`; Admin-Rechte (`isAdmin`) gelten nur mit aal2, ohne Faktor
   `adminNeedsMfa` und `requireAdmin` schickt nach `/profil/zwei-faktor?pflicht=1`. In der DB verlangen `is_admin`/`is_superadmin`
@@ -111,8 +111,12 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   `waiting`, die Steuerung zeigt „▶ Weiter“. Ton-Schalter gilt für alle Timer einer Seite (`components/timer/sound.ts`).
 - **Rolle `timer`** (nur Super-Admin vergibt sie): Konto für Geräte im Raum. `requireMember()` leitet Timer-Konten auf
   `/timer`; nur Seiten mit `requireMember({ allowTimer: true })` (Layout, `/timer`, `/tv`) lassen sie zu. Bedienen über
-  `requireTimerControl` (Admins mit 2FA oder Timer-Konto), kein 2FA für Timer-Konten.
-- Seiten: `/timer` (alle Mitglieder, Steuerung Admins und Timer-Konten), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
+  `requireTimerControl` (Admins mit 2FA, Spielleiter oder Timer-Konto), kein 2FA für Timer-Konten.
+- **Rolle `director`** (Spielleiter, nur Super-Admin vergibt sie): sieht alles wie `user`, kein Spieler am Konto, 2FA freiwillig.
+  Darf Anmeldungen setzen, Spieltag starten, live erfassen, abschließen, Timer bedienen und anlegen, Test-Timer: `requireDayControl` plus
+  `canRunDay` (nur planned/live, Zyklus nicht closed). Termin, Löschen, Finale anlegen und Nachrücker weiter über `requireAdmin` und
+  `canEditDay`; Kasse, Exporte und `/admin` bleiben zu (`isAdmin` ist false).
+- Seiten: `/timer` (alle Mitglieder, Steuerung Admins, Spielleiter und Timer-Konten), `/tv?ansicht=haupt|ll|beide` (Vollbild ohne Menü, Gruppe `(tv)`),
   Timer zusätzlich in `/spieltage/[id]/leitung`. Töne per Web Audio erst nach Tipp auf „Ton an“.
 
 ## Auswertungen und Profile (Phase 5)

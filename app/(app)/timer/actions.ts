@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { requireAdmin, requireTimerControl } from "@/lib/auth";
+import { requireAdmin, requireDayControl, requireTimerControl } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { getDictionary } from "@/lib/i18n";
+import { canRunDay } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addTime, jump, parseLevels, pause, setFast, start, startBreak, TABLE_BREAK_MINUTES } from "@/lib/timer";
 import { dbNow, ensureTimer, toState } from "@/lib/timers-server";
@@ -39,11 +40,11 @@ export async function timerCommand(formData: FormData) {
 
 /** Timer für einen laufenden Spieltag von Hand anlegen (z. B. LL-Tisch unter 20 Teilnehmern). */
 export async function createTimer(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireDayControl();
   const { id, kind } = z.object({ id: z.uuid(), kind: z.enum(["main", "ll"]) }).parse(Object.fromEntries(formData));
   const admin = createAdminClient();
-  const { data: day } = await admin.from("game_days").select("kind").eq("id", id).maybeSingle();
-  if (!day) return;
+  const { data: day } = await admin.from("game_days").select("kind, status, cycles(status)").eq("id", id).maybeSingle();
+  if (!day || day.status !== "live" || !canRunDay(ctx.profile.role, day.status, day.cycles?.status)) return;
   const timerId = await ensureTimer(id, kind, kind === "ll" ? "ll" : day.kind === "final" ? "final" : "main");
   await logAudit(ctx.user.id, "timer.create", "timer", timerId, { kind });
   revalidatePath("/timer");

@@ -30,7 +30,7 @@ export const en: Dictionary = {
     imprint: "Legal notice",
     privacy: "Privacy",
   },
-  roles: { user: "User", timer: "Timer", admin: "Admin", superadmin: "Super admin" },
+  roles: { user: "User", timer: "Timer", director: "Tournament director", admin: "Admin", superadmin: "Super admin" },
   status: { pending: "Awaiting approval", active: "Active", blocked: "Blocked" },
   auth: {
     showPassword: "Show password",
@@ -119,7 +119,7 @@ export const en: Dictionary = {
     requestsHint: "{count} open request(s) for data access or account deletion.",
   },
   profile: {
-    adminNoPlayer: "Administration account: admins and super admins are not linked to a player. A separate user account is used for playing.",
+    adminNoPlayer: "Administration account: tournament directors, admins and super admins are not linked to a player. A separate user account is used for playing.",
     statsTitle: "My player profile",
     statsPublic: "Your statistics (profile, head-to-head, records) are visible to all members. Rankings and archive always show you.",
     statsHidden: "Your statistics are hidden; only you and the admins can see them. Rankings and archive still show you.",
@@ -144,9 +144,10 @@ export const en: Dictionary = {
     rankingTabs: "Finals for users",
     rankingTabsHint: "Checked = round is visible to users in the Finals ranking tab and in the archive. Admins always see everything.",
     statsBoxesHint: "Checked = box is visible to users on the statistics page. Admins always see all boxes.",
+    directorRoleHint: "Tournament director: sees everything a user sees, sets registrations, starts, records and closes the game day and operates the timer. No access to administration or cash, no player on the account, two-factor optional. Needs its own email address.",
     timerRoleHint: "Timer account: for devices in the room (iPad, monitor, TV). Only sees and operates the timer, no two-factor. Needs its own email address, e.g. name+timer@gmail.com.",
-    linkedNoAdmin: "This account is linked to a player and therefore stays a user. For admin rights, please invite a separate second account with a different email address.",
-    roleHint: "Admins and super admins are pure administration accounts without a player. Anyone who also plays needs an additional user account with its own email address and login.",
+    linkedNoAdmin: "This account is linked to a player and therefore stays a user. For other roles, please invite a separate second account with a different email address.",
+    roleHint: "Tournament directors, admins and super admins are pure administration accounts without a player. Anyone who also plays needs an additional user account with its own email address and login.",
     privacyAck: "Privacy policy acknowledged",
     privacyAckAt: "on {date} (version {version})",
     privacyAckNone: "not recorded (account created before December 2026)",
@@ -301,7 +302,7 @@ export const en: Dictionary = {
     noResults: "There are no results for this game day.",
   },
   players: {
-    accountNotUser: "Only accounts with the role user can be linked to a player. Admins and super admins play with a separate user account.",
+    accountNotUser: "Only accounts with the role user can be linked to a player. Tournament directors, admins and super admins play with a separate user account.",
     title: "Players",
     subtitle: "Create, edit and merge players and link them to accounts",
     nickname: "Player name",
@@ -406,6 +407,8 @@ export const en: Dictionary = {
     decline: "I decline",
     inviteNext: "Invite next substitute",
     rank: "Rank {n}",
+    registerFor: "Register or cancel for a player",
+    registerForHint: "For everyone who has not answered yet, e.g. after a phone call.",
     setIn: "Accept",
     setOut: "Decline",
     errors: {
