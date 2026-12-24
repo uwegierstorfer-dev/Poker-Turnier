@@ -130,6 +130,11 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   `npm run import:sonderrunden` (wiederholbar, live erfasste Runden bleiben unberührt; Finale 2019 ist in der Excel leer).
 - Seiten `/spieler/[id]`, `/auswertungen`, `/auswertungen/duell`. Excel-Export nur Admins (`/export/...`, `lib/excel.ts`,
   Paket write-excel-file), Druckansicht per `@media print` in `globals.css`.
+- **Turnier-Excel** (`/admin/turnier-excel`, nur Super-Admins, POST `/export/turnier-excel`): hochgeladene Mappe wird im Speicher um alle
+  fehlenden abgeschlossenen Spieltage ergänzt und zurückgegeben, nichts wird abgelegt. `lib/workbook/`: `sheet.ts` (XML eines Blatts lesen
+  und schreiben), `ranking.ts` (Fachlogik, Original-XML bleibt, Paket fflate), `match.ts` (App-Spieler ↔ Excel-Name über `player_aliases`),
+  `extend.ts` (Daten). Betroffen sind nur `n-TNL-…` und `Turnier-Ranking`; Zyklus über „(14. Spielzeit)“ in AJ2 = `cycles.number`.
+  Gegenprobe: T04 plus Spieltag 5 ergibt T05 (Abweichung nur bei Plätzen, die im Original von Hand vergeben waren).
 - Push (Teil B): `push_subscriptions` (je Gerät, nur Server schreibt), Service Worker `public/sw.js`, Schalter im Profil,
   Versand nur Admins unter `/admin/push` (`lib/push.ts`, Paket web-push). Endpoints nur von Browser-Push-Diensten (Allowlist).
   Schlüssel `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` in `.env.local` und hPanel; ohne Schlüssel ist Push ausgeblendet.
