@@ -24,7 +24,19 @@ export function FinalCashCard({ t, cash }: { t: Dictionary; cash: CycleCash }) {
 }
 
 /** Kasse eines Spieltags mit Auszahlung und Bearbeitung. Nur für Admins einbinden. */
-export function CashCard({ t, locale, row, settings: s }: { t: Dictionary; locale: Locale; row: CycleCash["days"][number]; settings: CycleCash["settings"] }) {
+export function CashCard({
+  t,
+  locale,
+  row,
+  settings: s,
+  canEdit,
+}: {
+  t: Dictionary;
+  locale: Locale;
+  row: CycleCash["days"][number];
+  settings: CycleCash["settings"];
+  canEdit: boolean;
+}) {
   if (!row.cash) return null;
   const c = t.gameDays.cash;
   const { cash: k } = row;
@@ -61,21 +73,25 @@ export function CashCard({ t, locale, row, settings: s }: { t: Dictionary; local
         {k.prize < 0 ? <Alert tone="warning">{c.negative}</Alert> : null}
         <Payouts t={t} payouts={k.payouts} />
         {k.rest ? <Row label={c.rest} value={euro(k.rest)} /> : null}
-        <details className="border-t border-border/60 pt-3">
-          <summary className="cursor-pointer font-medium text-primary">{c.edit}</summary>
-          <div className="mt-3">
-            <GameDayCashForm
-              t={t}
-              values={{
-                id: row.id,
-                expenses: row.expenses,
-                expenses_note: row.expenses_note ?? "",
-                final_pot_waived: row.final_pot_waived,
-                waive_reason: row.waive_reason ?? "",
-              }}
-            />
-          </div>
-        </details>
+        {canEdit ? (
+          <details className="border-t border-border/60 pt-3">
+            <summary className="cursor-pointer font-medium text-primary">{c.edit}</summary>
+            <div className="mt-3">
+              <GameDayCashForm
+                t={t}
+                values={{
+                  id: row.id,
+                  expenses: row.expenses,
+                  expenses_note: row.expenses_note ?? "",
+                  final_pot_waived: row.final_pot_waived,
+                  waive_reason: row.waive_reason ?? "",
+                }}
+              />
+            </div>
+          </details>
+        ) : (
+          <p className="border-t border-border/60 pt-3 text-xs text-muted-foreground">{c.locked}</p>
+        )}
       </CardBody>
     </Card>
   );

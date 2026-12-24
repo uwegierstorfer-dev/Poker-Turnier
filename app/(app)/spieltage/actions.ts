@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
-import { requireAdmin, requireMember } from "@/lib/auth";
+import { requireAdmin, requireMember, requireSuperadmin, type Profile } from "@/lib/auth";
 import { cycleRange } from "@/lib/cycle-range";
 import { dayTitle } from "@/lib/game-days";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { pointsFor } from "@/lib/points";
+import { canChangeDate, canEditDay } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { finalSelection } from "@/lib/final";
 import { ensureTimer, timerAutomation } from "@/lib/timers-server";
@@ -28,9 +29,14 @@ function refresh(dayId?: string) {
 
 async function loadDay(dayId: string) {
   const admin = createAdminClient();
-  const { data } = await admin.from("game_days").select("*, cycles(id, number, label)").eq("id", dayId).maybeSingle();
+  const { data } = await admin.from("game_days").select("*, cycles(id, number, label, status)").eq("id", dayId).maybeSingle();
   return data;
 }
+
+type Day = NonNullable<Awaited<ReturnType<typeof loadDay>>>;
+
+/** Abgeschlossene Spieltage und Spieltage abgeschlossener Zyklen ändern nur Super-Admins. */
+const mayEdit = (ctx: { profile: Profile }, day: Day) => canEditDay(ctx.profile.role, day.status, day.cycles?.status);
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -117,7 +123,8 @@ export async function updateGameDay(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return { error: t.gameDays.errors.date };
   const day = await loadDay(parsed.data.id);
   // Abgeschlossene Spieltage nur über updateClosedDate (Super-Admins).
-  if (!day || day.status === "closed") return { error: t.common.noAccess };
+  if (!day || day.status === "closed" || !mayEdit(ctx, day)) return { error: t.common.noAccess };
+  if (!canChangeDate(ctx.profile.role, day.played_on, parsed.data.played_on)) return { error: t.gameDays.errors.dateSuperadmin };
   const admin = createAdminClient();
   const { error } = await admin
     .from("game_days")
@@ -134,9 +141,8 @@ const closedDateInput = z.object({ id, played_on: z.iso.date() });
 
 /** Datum eines abgeschlossenen Spieltags ändern: nur Super-Admins, immer mit altem und neuem Datum im Protokoll. */
 export async function updateClosedDate(_prev: FormState, formData: FormData): Promise<FormState> {
-  const ctx = await requireAdmin();
+  const ctx = await requireSuperadmin();
   const t = await getDictionary();
-  if (ctx.profile.role !== "superadmin") return { error: t.common.noAccess };
   const parsed = closedDateInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: t.gameDays.errors.date };
   const { played_on } = parsed.data;
@@ -175,7 +181,7 @@ export async function deleteGameDay(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status === "closed") return;
+  if (!day || day.status === "closed" || !mayEdit(ctx, day)) return;
   const admin = createAdminClient();
   await admin.from("game_days").delete().eq("id", dayId);
   await logAudit(ctx.user.id, "gameday.delete", "game_day", dayId, { number: day.number, kind: day.kind, cycle: day.cycles?.label ?? null });
@@ -212,6 +218,8 @@ const regForInput = z.object({ id, player_id: id, status: z.enum(["invited", "in
 export async function setRegistrationFor(formData: FormData) {
   const ctx = await requireAdmin();
   const { id: dayId, player_id, status } = regForInput.parse(Object.fromEntries(formData));
+  const day = await loadDay(dayId);
+  if (!day || !mayEdit(ctx, day)) return;
   const admin = createAdminClient();
   await admin.from("registrations").upsert({ game_day_id: dayId, player_id, status }, { onConflict: "game_day_id,player_id" });
   await logAudit(ctx.user.id, "registration.set", "game_day", dayId, { player_id, status });
@@ -226,6 +234,8 @@ export async function createFinal(formData: FormData) {
   const ctx = await requireAdmin();
   const cycleId = id.parse(str(formData, "cycle_id"));
   const admin = createAdminClient();
+  const { data: cycle } = await admin.from("cycles").select("status").eq("id", cycleId).maybeSingle();
+  if (!cycle || !canEditDay(ctx.profile.role, "planned", cycle.status)) return;
   const { data: existing } = await admin.from("game_days").select("id").eq("cycle_id", cycleId).eq("kind", "final").maybeSingle();
   if (existing) redirect(`/spieltage/${existing.id}`);
   const sel = await finalSelection(cycleId, new Set(), FINAL_SIZE);
@@ -265,7 +275,7 @@ export async function inviteNext(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.kind !== "final" || day.status === "closed") return;
+  if (!day || day.kind !== "final" || day.status === "closed" || !mayEdit(ctx, day)) return;
   const admin = createAdminClient();
   const { data: regs } = await admin.from("registrations").select("player_id").eq("game_day_id", dayId);
   const taken = new Set((regs ?? []).map((r) => r.player_id));
@@ -298,7 +308,7 @@ export async function startLive(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "planned") return;
+  if (!day || day.status !== "planned" || !mayEdit(ctx, day)) return;
   const admin = createAdminClient();
   const { data: regs } = await admin.from("registrations").select("player_id").eq("game_day_id", dayId).eq("status", "in");
   if (regs?.length) {
@@ -324,6 +334,7 @@ export async function addEntry(_prev: FormState, formData: FormData): Promise<Fo
   const { id: dayId, nickname } = parsed.data;
   const day = await loadDay(dayId);
   if (!day || day.status !== "live") return { error: t.common.error };
+  if (!mayEdit(ctx, day)) return { error: t.common.noAccess };
   const admin = createAdminClient();
 
   let playerId = parsed.data.player_id;
@@ -353,8 +364,9 @@ async function entryFor(formData: FormData) {
   const ctx = await requireAdmin();
   const entryId = id.parse(str(formData, "entry_id"));
   const admin = createAdminClient();
-  const { data: entry } = await admin.from("entries").select("*, game_days(status)").eq("id", entryId).maybeSingle();
+  const { data: entry } = await admin.from("entries").select("*, game_days(status, cycles(status))").eq("id", entryId).maybeSingle();
   if (!entry || entry.game_days?.status !== "live") return null;
+  if (!canEditDay(ctx.profile.role, entry.game_days.status, entry.game_days.cycles?.status)) return null;
   return { ctx, admin, entry };
 }
 
@@ -402,7 +414,7 @@ export async function undoBust(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live") return;
+  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const last = entries.filter((e) => e.out_seq != null).sort((a, b) => (b.out_seq ?? 0) - (a.out_seq ?? 0))[0];
   if (!last) return;
@@ -441,7 +453,7 @@ export async function drawTables(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live") return;
+  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const active = activeEntries(entries);
   if (active.length === 0) return;
@@ -466,7 +478,7 @@ export async function closeGameDay(formData: FormData) {
   const ctx = await requireAdmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
-  if (!day || day.status !== "live") return;
+  if (!day || day.status !== "live" || !mayEdit(ctx, day)) return;
   const entries = await entriesOf(dayId);
   const places = computePlaces(entries);
   if (!places) return;
@@ -502,9 +514,9 @@ export async function closeGameDay(formData: FormData) {
   redirect(`/spieltage/${dayId}`);
 }
 
-/** Abgeschlossenen Spieltag zur Korrektur wieder öffnen (Ergebnisse werden beim erneuten Abschluss neu geschrieben). */
+/** Abgeschlossenen Spieltag zur Korrektur wieder öffnen, nur Super-Admins (Ergebnisse werden beim erneuten Abschluss neu geschrieben). */
 export async function reopenGameDay(formData: FormData) {
-  const ctx = await requireAdmin();
+  const ctx = await requireSuperadmin();
   const dayId = id.parse(str(formData, "id"));
   const day = await loadDay(dayId);
   if (!day || day.status !== "closed") return;

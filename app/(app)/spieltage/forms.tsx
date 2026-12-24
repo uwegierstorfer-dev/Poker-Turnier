@@ -44,7 +44,20 @@ export function CreateGameDayForm({ t, needsCycle }: { t: Dictionary; needsCycle
   );
 }
 
-export function EditGameDayForm({ t, id, playedOn, startsAt }: { t: Dictionary; id: string; playedOn: string; startsAt: string }) {
+/** Termin eines offenen Spieltags; ein schon eingetragenes Datum ändern nur Super-Admins (`dateLocked`). */
+export function EditGameDayForm({
+  t,
+  id,
+  playedOn,
+  startsAt,
+  dateLocked,
+}: {
+  t: Dictionary;
+  id: string;
+  playedOn: string;
+  startsAt: string;
+  dateLocked: boolean;
+}) {
   const [state, action] = useActionState(updateGameDay, initial);
   return (
     <form action={action} className="flex flex-col gap-3" noValidate>
@@ -52,7 +65,7 @@ export function EditGameDayForm({ t, id, playedOn, startsAt }: { t: Dictionary; 
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t.gameDays.date} htmlFor="edit_played_on" className="min-w-40 flex-1">
-          <Input id="edit_played_on" name="played_on" type="date" required defaultValue={playedOn} />
+          <Input id="edit_played_on" name="played_on" type="date" required readOnly={dateLocked} className="read-only:opacity-60" defaultValue={playedOn} />
         </Field>
         <Field label={t.gameDays.time} htmlFor="edit_starts_at" className="w-32">
           <Input id="edit_starts_at" name="starts_at" type="time" required defaultValue={startsAt} />
@@ -61,6 +74,7 @@ export function EditGameDayForm({ t, id, playedOn, startsAt }: { t: Dictionary; 
           {t.common.save}
         </SubmitButton>
       </div>
+      {dateLocked ? <p className="text-xs text-muted-foreground">{t.gameDays.dateLockedHint}</p> : null}
     </form>
   );
 }

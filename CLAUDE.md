@@ -31,6 +31,11 @@ Vor jedem Commit: lint, typecheck, test, build.
   schreibt nur der Server; Nutzer dürfen per Column-Grant nur first_name, last_name, nickname, phone, locale ändern.
 - Registrierung legt immer `pending` an (Trigger `private.handle_new_user`, Metadaten werden nie für Rolle/Status genutzt).
   Einladung (`inviteUserByEmail`) setzt danach serverseitig `active`.
+  Freigabe erst nach bestätigter E-Mail: `profiles.email_confirmed_at` (Trigger aus `auth.users`), Regeln `canApprove` und
+  `statusAfterUnblock` (`lib/roles.ts`); Zähler, Hinweise und `daily_report` zeigen nur bestätigte Konten.
+- **Abgeschlossenes ändern nur Super-Admins**: `canEditDay` (Spieltag oder Zyklus closed), `canChangeDate` (eingetragenes Datum,
+  auch bei geplanten Tagen), `cashLock` (Kassenwerte), Zusammenführen von Spielern mit Ergebnissen. Neue Aktionen auf
+  Spieltagen immer gegen `canEditDay` prüfen.
 - **Zwei-Faktor (TOTP, Supabase MFA)**: Regeln in `lib/mfa.ts` (Tests). Pflicht für Admins: `requireUser` leitet bei
   vorhandenem Faktor und Sitzung aal1 nach `/zwei-faktor`; Admin-Rechte (`isAdmin`) gelten nur mit aal2, ohne Faktor
   `adminNeedsMfa` und `requireAdmin` schickt nach `/profil/zwei-faktor?pflicht=1`. In der DB verlangen `is_admin`/`is_superadmin`

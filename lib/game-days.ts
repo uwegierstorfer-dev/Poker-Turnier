@@ -3,7 +3,7 @@ import type { Tables } from "@/lib/database.types";
 import { fmt, type Dictionary } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 
-export type GameDay = Tables<"game_days"> & { cycles: { id: string; number: number; label: string } | null };
+export type GameDay = Tables<"game_days"> & { cycles: { id: string; number: number; label: string; status: Tables<"cycles">["status"] } | null };
 export type EntryRow = Tables<"entries"> & { players: { nickname: string } | null };
 export type RegistrationRow = Tables<"registrations"> & { players: { nickname: string } | null };
 
@@ -18,7 +18,7 @@ export function dayTitle(t: Dictionary, day: Pick<Tables<"game_days">, "kind" | 
 export async function loadGameDay(dayId: string) {
   const supabase = await createClient();
   const [{ data: day }, { data: entries }, { data: registrations }] = await Promise.all([
-    supabase.from("game_days").select("*, cycles(id, number, label)").eq("id", dayId).maybeSingle(),
+    supabase.from("game_days").select("*, cycles(id, number, label, status)").eq("id", dayId).maybeSingle(),
     supabase.from("entries").select("*, players(nickname)").eq("game_day_id", dayId),
     supabase.from("registrations").select("*, players(nickname)").eq("game_day_id", dayId),
   ]);

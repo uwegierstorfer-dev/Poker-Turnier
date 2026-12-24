@@ -9,7 +9,7 @@ import type { AccountStatus, UserRole } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { SPECIAL_TABS } from "@/lib/special-rounds";
 import { STAT_BOXES } from "@/lib/stats-boxes";
-import { assignableRoles, canChangeRole, canManage } from "@/lib/roles";
+import { assignableRoles, canApprove, canChangeRole, canManage, statusAfterUnblock } from "@/lib/roles";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -36,9 +36,12 @@ async function activeSuperadmins(admin: ReturnType<typeof createAdminClient>) {
   return count ?? 0;
 }
 
-async function setStatus(targetId: string, status: AccountStatus, action: string) {
+async function setStatus(targetId: string, action: "user.approve" | "user.block" | "user.unblock") {
   const { admin, target, allowed, user } = await loadTarget(targetId);
   if (!target || !allowed) return;
+  if (action === "user.approve" && !canApprove(target)) return;
+  if (action === "user.unblock" && target.status !== "blocked") return;
+  const status: AccountStatus = action === "user.block" ? "blocked" : action === "user.approve" ? "active" : statusAfterUnblock(target);
   if (status !== "active" && target.role === "superadmin" && (await activeSuperadmins(admin)) <= 1) return;
 
   const update: { status: AccountStatus; approved_at?: string; approved_by?: string } = { status };
@@ -55,13 +58,13 @@ async function setStatus(targetId: string, status: AccountStatus, action: string
 }
 
 export async function approveUser(formData: FormData) {
-  await setStatus(String(formData.get("id")), "active", "user.approve");
+  await setStatus(String(formData.get("id")), "user.approve");
 }
 export async function blockUser(formData: FormData) {
-  await setStatus(String(formData.get("id")), "blocked", "user.block");
+  await setStatus(String(formData.get("id")), "user.block");
 }
 export async function unblockUser(formData: FormData) {
-  await setStatus(String(formData.get("id")), "active", "user.unblock");
+  await setStatus(String(formData.get("id")), "user.unblock");
 }
 
 const userInput = z.object({

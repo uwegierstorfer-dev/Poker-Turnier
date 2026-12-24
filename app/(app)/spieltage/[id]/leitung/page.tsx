@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/auth";
 import { dayTitle, loadGameDay, type EntryRow } from "@/lib/game-days";
 import { fmt, getDictionary, type Dictionary } from "@/lib/i18n";
 import { hasWildcard } from "@/lib/points";
+import { canEditDay } from "@/lib/roles";
 import { isLuckyLoserCandidate, MAX_REBUYS, TWO_TABLES_AT } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import {
@@ -28,11 +29,11 @@ import { groupByTable, provisionalPlaces } from "../../board";
 import { AddEntryForm } from "../../forms";
 
 export default async function LiveControl({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, { supabase }, t] = await Promise.all([params, requireAdmin(), getDictionary()]);
+  const [{ id }, { supabase, profile }, t] = await Promise.all([params, requireAdmin(), getDictionary()]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { day, entries } = await loadGameDay(id);
   if (!day) notFound();
-  if (day.status !== "live") redirect(`/spieltage/${id}`);
+  if (day.status !== "live" || !canEditDay(profile.role, day.status, day.cycles?.status)) redirect(`/spieltage/${id}`);
   const [{ data: players }, { data: timers }] = await Promise.all([
     supabase.from("players").select("id, nickname").eq("is_active", true).order("nickname"),
     supabase.from("timers").select("*").eq("game_day_id", id).order("kind"),

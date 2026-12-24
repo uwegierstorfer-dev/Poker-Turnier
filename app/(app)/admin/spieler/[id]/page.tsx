@@ -12,14 +12,15 @@ export default async function EditPlayerPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ hinweis?: string }>;
 }) {
-  const [{ id }, { hinweis }, { supabase }, t] = await Promise.all([params, searchParams, requireAdmin(), getDictionary()]);
+  const [{ id }, { hinweis }, { supabase, profile: me }, t] = await Promise.all([params, searchParams, requireAdmin(), getDictionary()]);
   // Notizen sind per Spaltenrecht für Browser-Schlüssel gesperrt; nach requireAdmin daher mit dem Secret Key lesen.
   const { data: player } = await createAdminClient().from("players").select("*").eq("id", id).maybeSingle();
   if (!player) notFound();
-  const [{ data: aliases }, { data: profiles }, { data: others }] = await Promise.all([
+  const [{ data: aliases }, { data: profiles }, { data: others }, { count: resultCount }] = await Promise.all([
     supabase.from("player_aliases").select("alias, occurrences").eq("player_id", id).order("occurrences", { ascending: false }),
     supabase.from("profiles").select("id, email, nickname, first_name, player_id, role").eq("status", "active").order("email"),
     supabase.from("players").select("id, nickname").neq("id", id).order("nickname"),
+    supabase.from("results").select("id", { count: "exact", head: true }).eq("player_id", id),
   ]);
   const linked = (profiles ?? []).find((p) => p.player_id === id);
   const accounts = (profiles ?? [])
@@ -77,7 +78,11 @@ export default async function EditPlayerPage({
       <Card className="rail">
         <CardHeader title={t.players.merge} />
         <CardBody>
-          <MergePlayerForm t={t} source={{ id: player.id, nickname: player.nickname }} others={others ?? []} />
+          {me.role === "superadmin" || resultCount === 0 ? (
+            <MergePlayerForm t={t} source={{ id: player.id, nickname: player.nickname }} others={others ?? []} />
+          ) : (
+            <p className="text-sm text-muted-foreground">{t.players.mergeSuperadmin}</p>
+          )}
         </CardBody>
       </Card>
     </div>

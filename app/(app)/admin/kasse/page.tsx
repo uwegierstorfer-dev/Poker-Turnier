@@ -7,11 +7,12 @@ import { formatDate } from "@/lib/format";
 import { euro, loadCycleCash, loadCashCycles } from "@/lib/cash";
 import { dayTitle } from "@/lib/game-days";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { canEditDay } from "@/lib/roles";
 import { getCurrentCycle } from "@/lib/standings";
 import { CashCard, FinalCashCard } from "./cash-card";
 
 export default async function CashPage({ searchParams }: { searchParams: Promise<{ zyklus?: string }> }) {
-  const [, t, locale, { zyklus }, current] = await Promise.all([
+  const [{ profile }, t, locale, { zyklus }, current] = await Promise.all([
     requireAdmin(),
     getDictionary(),
     getLocale(),
@@ -22,7 +23,6 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const cycle = cycles.find((c) => String(c.number) === zyklus) ?? cycles.find((c) => c.id === current?.id) ?? cycles[0];
   const cash = cycle ? await loadCycleCash(cycle.id) : null;
   const rows = (cash?.days ?? []).filter((d) => d.status !== "planned");
-  const pot = cash?.pot ?? 0;
   const sum = (f: (c: NonNullable<(typeof rows)[number]["cash"]>) => number) => rows.reduce((s, r) => s + (r.cash ? f(r.cash) : 0), 0);
 
   return (
@@ -44,7 +44,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
         items={cycles.map((c) => ({ href: `/admin/kasse?zyklus=${c.number}`, label: c.label, active: c.id === cycle?.id }))}
       />
       <Card className="rail">
-        <CardHeader title={`${t.gameDays.cash.finalPotTotal}: ${euro(pot)}`} description={t.gameDays.cash.onlyAdmins} />
+        <CardHeader title={t.gameDays.cashPage.overview} description={t.gameDays.cash.onlyAdmins} />
         <CardBody className="px-2 pt-3 sm:px-5">
           {rows.length === 0 ? (
             <EmptyState title={t.gameDays.cashPage.empty} />
@@ -107,7 +107,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
       {cash ? (
         <>
           {rows.map((d) => (
-            <CashCard key={d.id} t={t} locale={locale} row={d} settings={cash.settings} />
+            <CashCard key={d.id} t={t} locale={locale} row={d} settings={cash.settings} canEdit={canEditDay(profile.role, d.status, cycle?.status)} />
           ))}
           <FinalCashCard t={t} cash={cash} />
         </>

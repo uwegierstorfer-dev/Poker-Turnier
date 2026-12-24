@@ -105,6 +105,12 @@ export async function mergePlayers(_prev: FormState, formData: FormData): Promis
   const parsed = mergeInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success || parsed.data.source === parsed.data.target) return { error: t.players.mergeChoose };
   const admin = createAdminClient();
+  // Zusammenführen schreibt Ergebnisse abgeschlossener Spieltage um: mit Ergebnissen nur Super-Admins.
+  if (ctx.profile.role !== "superadmin") {
+    const { count, error: countError } = await admin.from("results").select("id", { count: "exact", head: true }).eq("player_id", parsed.data.source);
+    if (countError) return { error: t.common.error };
+    if (count) return { error: t.players.mergeSuperadmin };
+  }
   const { data: players } = await admin.from("players").select("id, nickname").in("id", [parsed.data.source, parsed.data.target]);
   const name = (id: string) => players?.find((p) => p.id === id)?.nickname ?? id;
 

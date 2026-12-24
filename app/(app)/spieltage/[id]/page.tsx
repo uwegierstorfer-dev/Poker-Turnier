@@ -8,6 +8,7 @@ import { requireMember } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { dayTitle, loadGameDay, shortTime, type RegistrationRow } from "@/lib/game-days";
 import { fmt, getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
+import { canEditDay } from "@/lib/roles";
 import { getAppSettings } from "@/lib/settings";
 import { kindHidden } from "@/lib/special-rounds";
 import { createClient } from "@/lib/supabase/server";
@@ -22,8 +23,11 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { day, entries, registrations } = await loadGameDay(id);
   if (!day) notFound();
+  const isSuperadmin = isAdmin && profile.role === "superadmin";
+  // Abgeschlossene Spieltage und Zyklen ändern nur Super-Admins.
+  const canEdit = isAdmin && canEditDay(profile.role, day.status, day.cycles?.status);
   const nextSel =
-    isAdmin && day.kind === "final" && day.status !== "closed"
+    canEdit && day.kind === "final" && day.status !== "closed"
       ? await finalSelection(day.cycle_id, new Set(registrations.map((r) => r.player_id)), 1)
       : null;
   const supabase = await createClient();
@@ -66,8 +70,8 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
             <ButtonLink href="/spieltage" variant="secondary">
               {t.common.back}
             </ButtonLink>
-            {isAdmin && day.status === "live" ? <ButtonLink href={`/spieltage/${day.id}/leitung`}>{t.gameDays.openControl}</ButtonLink> : null}
-            {isAdmin && day.status === "planned" ? (
+            {canEdit && day.status === "live" ? <ButtonLink href={`/spieltage/${day.id}/leitung`}>{t.gameDays.openControl}</ButtonLink> : null}
+            {canEdit && day.status === "planned" ? (
               <form action={startLive}>
                 <input type="hidden" name="id" value={day.id} />
                 <ConfirmSubmitButton confirmText={t.gameDays.startConfirm} pendingText={t.common.saving}>
@@ -125,7 +129,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
       ) : null}
 
       {day.status === "planned" ? (
-        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={isAdmin} registrations={registrations} nextSel={nextSel} />
+        <Registrations t={t} dayId={day.id} isFinal={day.kind === "final"} isAdmin={canEdit} registrations={registrations} nextSel={nextSel} />
       ) : null}
 
       {day.status === "live" ? (
@@ -137,13 +141,13 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
 
       {day.status === "closed" ? <DayResults t={t} results={results} /> : null}
 
-      {isAdmin && profile.role === "superadmin" && day.status === "closed" ? <ClosedDateCard t={t} id={day.id} playedOn={day.played_on} /> : null}
+      {isSuperadmin && day.status === "closed" ? <ClosedDateCard t={t} id={day.id} playedOn={day.played_on} /> : null}
 
-      {isAdmin && day.status !== "closed" ? (
+      {canEdit && day.status !== "closed" ? (
         <Card className="rail">
           <CardHeader title={t.gameDays.edit} />
           <CardBody className="flex flex-col gap-4">
-            <EditGameDayForm t={t} id={day.id} playedOn={day.played_on ?? ""} startsAt={shortTime(day.starts_at) || "20:00"} />
+            <EditGameDayForm t={t} id={day.id} playedOn={day.played_on ?? ""} startsAt={shortTime(day.starts_at) || "20:00"} dateLocked={!isSuperadmin && !!day.played_on} />
             <form action={deleteGameDay}>
               <input type="hidden" name="id" value={day.id} />
               <ConfirmSubmitButton variant="danger" size="sm" confirmText={t.gameDays.deleteConfirm} pendingText={t.common.saving}>
@@ -154,7 +158,7 @@ export default async function GameDayDetail({ params }: { params: Promise<{ id: 
         </Card>
       ) : null}
 
-      {isAdmin && day.status === "closed" && entries.length > 0 ? (
+      {isSuperadmin && day.status === "closed" && entries.length > 0 ? (
         <form action={reopenGameDay}>
           <input type="hidden" name="id" value={day.id} />
           <ConfirmSubmitButton variant="secondary" size="sm" confirmText={t.gameDays.reopenConfirm} pendingText={t.common.saving}>

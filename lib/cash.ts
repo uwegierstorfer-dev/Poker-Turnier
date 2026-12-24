@@ -7,8 +7,8 @@ export const euro = (n: number) => `${n.toLocaleString("de-DE")} €`;
 /** Zyklen mit Kassen-Auswertung (Zeile in cycle_cash), neueste zuerst. */
 export async function loadCashCycles() {
   const supabase = await createClient();
-  const { data } = await supabase.from("cycles").select("id, number, label, cycle_cash!inner(cycle_id)").order("number", { ascending: false });
-  return (data ?? []).map(({ id, number, label }) => ({ id, number, label }));
+  const { data } = await supabase.from("cycles").select("id, number, label, status, cycle_cash!inner(cycle_id)").order("number", { ascending: false });
+  return (data ?? []).map(({ id, number, label, status }) => ({ id, number, label, status }));
 }
 
 /**

@@ -4,7 +4,7 @@ import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, ButtonLink }
 import { displayName, requireAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
 import { getDictionary, getLocale } from "@/lib/i18n";
-import { assignableRoles, canManage } from "@/lib/roles";
+import { assignableRoles, canApprove, canManage } from "@/lib/roles";
 import { approveUser, blockUser, unblockUser } from "../actions";
 import { InviteForm } from "../forms";
 
@@ -19,7 +19,7 @@ export default async function UsersPage() {
   ]);
   const playerName = new Map((linkedPlayers ?? []).map((pl) => [pl.id, pl.nickname]));
   const all = profiles ?? [];
-  const pending = all.filter((p) => p.status === "pending");
+  const pending = all.filter(canApprove);
   const dateFmt = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeZone: "Europe/Berlin" });
   const tone = { active: "success", pending: "warning", blocked: "danger" } as const;
 
@@ -27,7 +27,7 @@ export default async function UsersPage() {
     if (!canManage(me.role, p.role, p.id === user.id)) return null;
     return (
       <div className="flex flex-wrap justify-end gap-2">
-        {p.status === "pending" ? (
+        {canApprove(p) ? (
           <form action={approveUser}>
             <input type="hidden" name="id" value={p.id} />
             <SubmitButton size="sm">{t.admin.approve}</SubmitButton>
@@ -65,7 +65,7 @@ export default async function UsersPage() {
               {p.first_name} {p.last_name}
             </span>
           ) : null}
-          <Badge tone={tone[p.status]}>{t.status[p.status]}</Badge>
+          <Badge tone={tone[p.status]}>{p.status === "pending" && !p.email_confirmed_at ? t.admin.emailUnconfirmed : t.status[p.status]}</Badge>
           {p.role !== "user" ? <Badge tone="primary">{t.roles[p.role]}</Badge> : null}
         </div>
         <p className="mt-0.5 text-sm">

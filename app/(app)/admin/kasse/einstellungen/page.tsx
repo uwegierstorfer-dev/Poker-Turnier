@@ -3,10 +3,11 @@ import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader } from "
 import { requireAdmin } from "@/lib/auth";
 import { loadCashCycles, loadCycleCash } from "@/lib/cash";
 import { fmt, getDictionary } from "@/lib/i18n";
+import { cashLock } from "@/lib/roles";
 import { CashSettingsForm } from "../forms";
 
 export default async function CashSettingsPage({ searchParams }: { searchParams: Promise<{ zyklus?: string }> }) {
-  const [, t, { zyklus }] = await Promise.all([requireAdmin(), getDictionary(), searchParams]);
+  const [{ profile }, t, { zyklus }] = await Promise.all([requireAdmin(), getDictionary(), searchParams]);
   const cycles = await loadCashCycles();
   const cycle = cycles.find((c) => String(c.number) === zyklus) ?? cycles[0];
   const cash = cycle ? await loadCycleCash(cycle.id) : null;
@@ -28,7 +29,7 @@ export default async function CashSettingsPage({ searchParams }: { searchParams:
           <>
             <CardHeader title={fmt(c.settingsFor, { label: cycle.label })} description={c.settingsHint} />
             <CardBody>
-              <CashSettingsForm key={cycle.id} t={t} values={cash.settings} />
+              <CashSettingsForm key={cycle.id} t={t} values={cash.settings} lock={cashLock(profile.role, cycle.status, cash.days)} />
             </CardBody>
           </>
         ) : (

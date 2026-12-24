@@ -39,7 +39,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (isAdmin) {
     const { count: open } = await supabase.from("account_requests").select("id", { count: "exact", head: true }).eq("status", "open");
     requests = open ?? 0;
-    const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending");
+    const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending").not("email_confirmed_at", "is", null);
     pending = count ?? 0;
   }
 

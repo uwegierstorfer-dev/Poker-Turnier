@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { assignableRoles, canChangeRole, canManage, isAdminRole, isTimerRole } from "./roles";
+import {
+  assignableRoles,
+  canApprove,
+  canChangeDate,
+  canChangeRole,
+  canEditDay,
+  canManage,
+  cashLock,
+  isAdminRole,
+  isTimerRole,
+  statusAfterUnblock,
+} from "./roles";
 
 describe("Rollenrechte", () => {
   it("Admins verwalten nur Benutzer", () => {
@@ -26,5 +37,41 @@ describe("Rollenrechte", () => {
     expect(canManage("admin", "timer")).toBe(false);
     expect(isTimerRole("timer")).toBe(true);
     expect(isAdminRole("timer")).toBe(false);
+  });
+});
+
+describe("Abgeschlossene Spieltage und Zyklen", () => {
+  it("ändern nur Super-Admins", () => {
+    expect(canEditDay("admin", "live", "running")).toBe(true);
+    expect(canEditDay("admin", "closed", "running")).toBe(false);
+    expect(canEditDay("admin", "live", "closed")).toBe(false);
+    expect(canEditDay("superadmin", "closed", "closed")).toBe(true);
+    expect(canEditDay("user", "planned", "running")).toBe(false);
+  });
+  it("Datum: Admins tragen es nur erstmals ein", () => {
+    expect(canChangeDate("admin", null, "2027-01-10")).toBe(true);
+    expect(canChangeDate("admin", "2027-01-10", "2027-01-10")).toBe(true);
+    expect(canChangeDate("admin", "2027-01-10", "2027-01-17")).toBe(false);
+    expect(canChangeDate("superadmin", "2027-01-10", "2027-01-17")).toBe(true);
+  });
+  it("Kassenwerte: gesperrt, sobald sie abgeschlossene Abende verändern", () => {
+    const day = (kind: string, status: "live" | "closed") => ({ kind, status });
+    expect(cashLock("admin", "running", [day("regular", "live")])).toBe("none");
+    expect(cashLock("admin", "running", [day("regular", "closed")])).toBe("fees");
+    expect(cashLock("admin", "running", [day("regular", "closed"), day("final", "closed")])).toBe("all");
+    expect(cashLock("admin", "closed", [])).toBe("all");
+    expect(cashLock("superadmin", "closed", [day("final", "closed")])).toBe("none");
+  });
+});
+
+describe("Freigabe", () => {
+  const p = { status: "pending" as const, approved_at: null, email_confirmed_at: null };
+  it("erst nach bestätigter E-Mail-Adresse", () => {
+    expect(canApprove(p)).toBe(false);
+    expect(canApprove({ ...p, email_confirmed_at: "2026-12-24T10:00:00Z" })).toBe(true);
+  });
+  it("Entsperren umgeht die Freigabe nicht", () => {
+    expect(statusAfterUnblock({ ...p, status: "blocked" })).toBe("pending");
+    expect(statusAfterUnblock({ ...p, status: "blocked", approved_at: "2026-12-01T10:00:00Z" })).toBe("active");
   });
 });
