@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerDue, canDecide, canDownload, exportUntil } from "./account-requests";
+import { answerDue, canDecide, canDownload, canRequestData, exportUntil } from "./account-requests";
 
 const approved = { kind: "export", status: "approved", decided_at: "2026-12-01T10:00:00Z" };
 
@@ -23,6 +23,10 @@ describe("Anträge auf Auskunft und Löschung", () => {
     expect(canDecide("superadmin", "admin", false, "delete")).toBe(true);
     expect(canDecide("superadmin", "superadmin", true, "export")).toBe(true);
     expect(canDecide("superadmin", "superadmin", true, "delete")).toBe(false);
+  });
+  it("nimmt Servicekonten von den Anträgen aus", () => {
+    for (const role of ["user", "admin", "superadmin"] as const) expect(canRequestData(role)).toBe(true);
+    for (const role of ["timer", "director"] as const) expect(canRequestData(role)).toBe(false);
   });
   it("rechnet die Antwortfrist", () => {
     expect(answerDue("2026-12-01T10:00:00Z").toISOString()).toBe("2026-12-31T10:00:00.000Z");

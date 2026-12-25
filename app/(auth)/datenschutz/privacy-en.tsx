@@ -148,7 +148,8 @@ export function PrivacyEn({ operator, club }: { operator: React.ReactNode; club:
         Much of this you can do directly in the app: in your <Link href="/profil">profile</Link> you edit your details, hide your
         player profile, and under &ldquo;My data&rdquo; request an Excel file with all data stored about you or the deletion of
         your account. An admin handles the request within one month at the latest. You do not have to give a reason; if a request
-        is declined, we tell you why. For anything else, an email to the controller (section 1) is enough.
+        is declined, we tell you why. Service accounts (tournament director, timer) do not have this function. For that and for
+        anything else, an email to the controller (section 1) is enough.
       </p>
       <p>You can also lodge a complaint with a data protection supervisory authority, in particular in the state where you live.</p>
 

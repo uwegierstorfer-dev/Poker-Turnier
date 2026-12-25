@@ -10,18 +10,23 @@ function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
 }
 
-/** Desktop: Links im Kopf. */
-export function TopNav({ items }: { items: NavItem[] }) {
+/** Desktop: Links im Kopf. Mit `twoRows` auf Tablets (unter 1280 px) als eigene Zeile darunter. */
+export function TopNav({ items, twoRows = false }: { items: NavItem[]; twoRows?: boolean }) {
   const path = usePathname();
   return (
-    <nav className="hidden items-center gap-1 md:flex">
+    <nav
+      className={cn(
+        "hidden shrink-0 items-center gap-1 md:flex",
+        twoRows && "order-last -mx-3 basis-full pb-2 xl:order-none xl:mx-0 xl:basis-auto xl:pb-0",
+      )}
+    >
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={isActive(path, item.href) ? "page" : undefined}
           className={cn(
-            "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+            "rounded-lg px-3 py-2 text-sm font-medium transition-colors xl:px-2.5",
             isActive(path, item.href) ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >

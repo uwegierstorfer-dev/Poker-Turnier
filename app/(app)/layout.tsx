@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui";
 import { displayName, requireMember } from "@/lib/auth";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getAppSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [{ profile, isAdmin, adminNeedsMfa, isTimer }, settings, t, locale] = await Promise.all([
@@ -32,19 +33,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+      {/* Unter 1280 px (Tablets) rückt das Menü in eine zweite Zeile, sonst wird der Kopf breiter als der Bildschirm.
+          Timer-Konten haben nur einen Menüpunkt und bleiben einzeilig. Bei wenig Höhe (Handy quer) scrollt der Kopf mit. */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur [@media(max-height:500px)]:static">
+        <div className={cn("mx-auto flex min-h-14 max-w-6xl items-center gap-x-1 px-4 sm:gap-x-4", !isTimer && "flex-wrap md:pt-2 xl:flex-nowrap xl:pt-0")}>
           <Link href={isTimer ? "/timer" : "/"} className="shrink-0">
             <Logo name={settings.club_name} />
           </Link>
-          <TopNav items={isAdmin ? [...items, { href: "/admin", label: t.nav.admin, icon: "⚙" }] : items} />
-          <div className="ml-auto flex items-center gap-2">
+          <TopNav items={isAdmin ? [...items, { href: "/admin", label: t.nav.admin, icon: "⚙" }] : items} twoRows={!isTimer} />
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             {isAdmin ? (
               <Link href="/admin" className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:text-foreground md:hidden">
                 ⚙ {t.nav.admin}
               </Link>
             ) : null}
-            <LocaleSwitch locale={locale} className="hidden sm:inline-flex" />
+            <LocaleSwitch locale={locale} className="hidden shrink-0 sm:inline-flex" />
             {isTimer ? (
               <span className="hidden max-w-40 truncate px-2 py-1 text-sm text-muted-foreground md:block">{displayName(profile)}</span>
             ) : (
@@ -55,8 +58,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 {displayName(profile)}
               </Link>
             )}
-            <form action={logout} className={isTimer ? "" : "hidden md:block"}>
-              <button type="submit" className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+            <form action={logout} className={cn("shrink-0", isTimer ? "-mr-2 sm:mr-0" : "hidden md:block")}>
+              <button type="submit" className="rounded-lg px-2 py-1 text-xs text-muted-foreground sm:text-sm hover:bg-muted hover:text-foreground">
                 {t.nav.logout}
               </button>
             </form>

@@ -41,7 +41,7 @@ export function CashCard({
   const c = t.gameDays.cash;
   const { cash: k } = row;
   return (
-    <Card id={`tag-${row.id}`} className="rail scroll-mt-20">
+    <Card id={`tag-${row.id}`} className="rail scroll-mt-28 xl:scroll-mt-20">
       <CardHeader
         title={
           <Link href={`/spieltage/${row.id}`} className="hover:underline">

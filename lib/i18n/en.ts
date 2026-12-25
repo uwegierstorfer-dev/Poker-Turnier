@@ -828,6 +828,7 @@ export const en: Dictionary = {
   account: {
     title: "My data",
     hint: "Your rights under the GDPR: access to all stored data and deletion of your account. You request both here and an admin approves them.",
+    serviceAccount: "This is a service account. Downloading data and deleting the account are not available here; the controller named in the legal notice can help with questions.",
     exportTitle: "Download data",
     exportHint: "Excel file with your account, profile details, notification devices, registrations, results and log entries about you.",
     exportButton: "Download my data",

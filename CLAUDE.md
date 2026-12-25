@@ -156,7 +156,8 @@ Links nutzen `token_hash`, damit sie auch in einem anderen Browser/Gerät funkti
   14 Tage Download unter `/export/meine-daten` (Excel); freigegebene Löschung wird sofort ausgeführt, danach leert
   `scrub_deleted_account` Vor-/Nachname beim Spieler und entfernt E-Mail und Namen aus dem Protokoll. Admins nur für Benutzer,
   Super-Admins für alle; eigene Auskunft darf nur ein Super-Admin selbst freigeben, eigene Löschung niemand. Der letzte aktive
-  Super-Admin ist nicht löschbar. Spieler und Ergebnisse bleiben ohne Kontoverbindung. Zeitstempel in Excel über `berlinTime`.
+  Super-Admin ist nicht löschbar. Servicekonten (`director`, `timer`) können in der App weder Auskunft noch
+  Löschung beantragen (`canRequestData`); die DSGVO-Rechte der Person dahinter laufen über den Verantwortlichen. Spieler und Ergebnisse bleiben ohne Kontoverbindung. Zeitstempel in Excel über `berlinTime`.
 - Standorte laut Nutzer: Webserver Frankfurt, Backups Frankreich, KVM-VPS Düsseldorf. Geplant: Supabase selbst gehostet auf
   dem VPS. Dann Datenschutz Abschnitte 6 bis 8 (DE und EN) anpassen; Merker als Kommentar in `privacy-de.tsx`.
 - Öffentliche Anleitung `/app-installieren` (Fußzeile, Profil).

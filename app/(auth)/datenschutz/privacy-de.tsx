@@ -152,7 +152,8 @@ export function PrivacyDe({ operator, club }: { operator: React.ReactNode; club:
         Vieles kannst du direkt in der App erledigen: Im <Link href="/profil">Profil</Link> änderst du deine Angaben, verbirgst
         dein Spielerprofil und beantragst unter „Meine Daten“ eine Excel-Datei mit allen zu dir gespeicherten Daten oder die
         Löschung deines Kontos. Ein Admin bearbeitet den Antrag, spätestens innerhalb eines Monats. Einen Grund musst du nicht
-        angeben; wird ein Antrag abgelehnt, nennen wir dir die Gründe. Für alles andere genügt eine E-Mail an den Verantwortlichen (Abschnitt 1).
+        angeben; wird ein Antrag abgelehnt, nennen wir dir die Gründe. Servicekonten
+        (Spielleiter, Timer) haben diese Funktion nicht. Dafür und für alles andere genügt eine E-Mail an den Verantwortlichen (Abschnitt 1).
       </p>
       <p>
         Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem Bundesland, in dem du wohnst.

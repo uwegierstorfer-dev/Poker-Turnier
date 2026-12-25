@@ -3,7 +3,7 @@ import { logout } from "@/app/(auth)/actions";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
-import { canDownload, exportUntil } from "@/lib/account-requests";
+import { canDownload, canRequestData, exportUntil } from "@/lib/account-requests";
 import type { Tables } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { PushSwitch } from "@/components/push-switch";
@@ -147,37 +147,41 @@ export default async function ProfilePage() {
           </div>
         </CardBody>
       </Card>
-      <Card className="rail">
-        <CardHeader title={t.account.title} description={t.account.hint} />
-        <CardBody className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">{t.account.exportTitle}</h3>
-            <p className="text-sm text-muted-foreground">{t.account.exportHint}</p>
-            {downloadUntil ? (
-              <Alert tone="success" className="flex flex-col items-start gap-3">
-                <span>{fmt(t.account.approvedUntil, { date: date(downloadUntil) })}</span>
-                {exportReq?.decision_reason ? <span>{t.account.adminReason}: {exportReq.decision_reason}</span> : null}
-                {/* Download per normalem Link, damit der Browser die Datei speichert */}
-                <a href="/export/meine-daten" className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted">
-                  {t.account.exportButton}
-                </a>
-              </Alert>
-            ) : (
-              <>
-                {requestInfo(exportReq)}
-                {exportReq?.status === "open" ? null : <AccountRequestForm t={t} kind="export" />}
-              </>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold text-danger">{t.account.deleteTitle}</h3>
-            <p className="text-sm text-muted-foreground">{t.account.deleteHint}</p>
-            <p className="text-sm text-muted-foreground">{t.account.deletePending}</p>
-            {requestInfo(deleteReq)}
-            {deleteReq?.status === "open" ? null : <DeleteAccountForm t={t} />}
-          </div>
-        </CardBody>
-      </Card>
+      {canRequestData(profile.role) ? (
+        <Card className="rail">
+          <CardHeader title={t.account.title} description={t.account.hint} />
+          <CardBody className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold">{t.account.exportTitle}</h3>
+              <p className="text-sm text-muted-foreground">{t.account.exportHint}</p>
+              {downloadUntil ? (
+                <Alert tone="success" className="flex flex-col items-start gap-3">
+                  <span>{fmt(t.account.approvedUntil, { date: date(downloadUntil) })}</span>
+                  {exportReq?.decision_reason ? <span>{t.account.adminReason}: {exportReq.decision_reason}</span> : null}
+                  {/* Download per normalem Link, damit der Browser die Datei speichert */}
+                  <a href="/export/meine-daten" className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted">
+                    {t.account.exportButton}
+                  </a>
+                </Alert>
+              ) : (
+                <>
+                  {requestInfo(exportReq)}
+                  {exportReq?.status === "open" ? null : <AccountRequestForm t={t} kind="export" />}
+                </>
+              )}
+            </div>
+            <div className="flex flex-col gap-3 border-t border-border pt-5">
+              <h3 className="text-sm font-semibold text-danger">{t.account.deleteTitle}</h3>
+              <p className="text-sm text-muted-foreground">{t.account.deleteHint}</p>
+              <p className="text-sm text-muted-foreground">{t.account.deletePending}</p>
+              {requestInfo(deleteReq)}
+              {deleteReq?.status === "open" ? null : <DeleteAccountForm t={t} />}
+            </div>
+          </CardBody>
+        </Card>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t.account.serviceAccount}</p>
+      )}
     </div>
   );
 }

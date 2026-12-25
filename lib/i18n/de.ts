@@ -826,6 +826,7 @@ export const de = {
   account: {
     title: "Meine Daten",
     hint: "Deine Rechte nach der DSGVO: Auskunft über alle gespeicherten Daten und Löschung deines Kontos. Beides beantragst du hier, ein Admin gibt es frei.",
+    serviceAccount: "Dies ist ein Servicekonto. Daten herunterladen und Konto löschen gibt es hier nicht; Fragen dazu beantwortet der Verantwortliche im Impressum.",
     exportTitle: "Daten herunterladen",
     exportHint: "Excel-Datei mit Konto, Profilangaben, Geräten für Benachrichtigungen, Anmeldungen, Ergebnissen und Protokolleinträgen zu dir.",
     exportButton: "Meine Daten herunterladen",

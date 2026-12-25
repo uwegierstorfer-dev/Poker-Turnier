@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { REASON_MAX } from "@/lib/account-requests";
+import { canRequestData, REASON_MAX } from "@/lib/account-requests";
 import { otherSuperadmins } from "@/lib/account-requests-server";
 import { logAudit } from "@/lib/audit";
 import { requireMember } from "@/lib/auth";
@@ -51,6 +51,7 @@ export async function setStatsVisibility(formData: FormData) {
 export async function requestAccountAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user, profile } = await requireMember();
   const t = await getDictionary();
+  if (!canRequestData(profile.role)) return { error: t.account.serviceAccount };
   const kind = z.enum(["export", "delete"]).safeParse(formData.get("kind"));
   if (!kind.success) return { error: t.common.error };
   const reason = String(formData.get("reason") ?? "").trim();

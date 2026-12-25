@@ -1,4 +1,4 @@
-import { canDownload } from "@/lib/account-requests";
+import { canDownload, canRequestData } from "@/lib/account-requests";
 import { requireMember } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { berlinTime, isoDate, xlsxResponse } from "@/lib/excel";
@@ -13,6 +13,7 @@ const asDay = (v: string | null) => (v ? { value: isoDate(v)!, format: "dd.mm.yy
 /** Datenauskunft (Art. 15/20 DSGVO): alle zum eigenen Konto gespeicherten Daten als Excel, nach Freigabe durch einen Admin. */
 export async function GET() {
   const { profile } = await requireMember();
+  if (!canRequestData(profile.role)) redirect("/profil");
   const t = await getDictionary();
   const a = t.account;
   const db = createAdminClient();
