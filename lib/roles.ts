@@ -22,6 +22,16 @@ export function isDirectorRole(role: UserRole | null | undefined): boolean {
   return role === "director";
 }
 
+/** Servicekonten (Spielleiter, Timer): ohne Spieler, ohne Datenanträge in der App. */
+export function isServiceRole(role: UserRole | null | undefined): boolean {
+  return isDirectorRole(role) || isTimerRole(role);
+}
+
+/** Direkt löschen dürfen nur Super-Admins und nur Servicekonten; alle anderen Konten laufen über den Löschantrag. */
+export function canDeleteAccount(actor: UserRole, target: UserRole, isSelf = false): boolean {
+  return !isSelf && actor === "superadmin" && isServiceRole(target);
+}
+
 /** Darf `actor` das Konto mit Rolle `target` bearbeiten (Status, Stammdaten)? */
 export function canManage(actor: UserRole, target: UserRole, isSelf = false): boolean {
   if (isSelf) return false;

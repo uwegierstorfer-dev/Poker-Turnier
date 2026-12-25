@@ -4,6 +4,7 @@ import {
   canApprove,
   canChangeDate,
   canChangeRole,
+  canDeleteAccount,
   canEditDay,
   canManage,
   canRunDay,
@@ -93,6 +94,17 @@ describe("Abgeschlossene Spieltage und Zyklen", () => {
     expect(cashLock("admin", "running", [day("regular", "closed"), day("final", "closed")])).toBe("all");
     expect(cashLock("admin", "closed", [])).toBe("all");
     expect(cashLock("superadmin", "closed", [day("final", "closed")])).toBe("none");
+  });
+});
+
+describe("Servicekonten löschen", () => {
+  it("dürfen nur Super-Admins, nur Spielleiter und Timer, nie das eigene Konto", () => {
+    for (const target of ["timer", "director"] as const) {
+      expect(canDeleteAccount("superadmin", target)).toBe(true);
+      expect(canDeleteAccount("superadmin", target, true)).toBe(false);
+      for (const actor of ["admin", "director", "timer", "user"] as const) expect(canDeleteAccount(actor, target)).toBe(false);
+    }
+    for (const target of ["user", "admin", "superadmin"] as const) expect(canDeleteAccount("superadmin", target)).toBe(false);
   });
 });
 

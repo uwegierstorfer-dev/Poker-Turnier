@@ -1,5 +1,5 @@
 import type { UserRole } from "@/lib/database.types";
-import { canManage, isDirectorRole, isTimerRole } from "@/lib/roles";
+import { canManage, isServiceRole } from "@/lib/roles";
 
 /** Regeln für Anträge auf Datenauskunft und Kontolöschung (Antrag im Profil, Entscheidung durch Admins). */
 
@@ -13,9 +13,9 @@ const DAY = 86_400_000;
 
 /**
  * Spielleiter- und Timer-Konten sind Servicekonten: Auskunft und Löschung lassen sich dort nicht in der App beantragen.
- * Anfragen dazu laufen über den Verantwortlichen (Impressum).
+ * Anfragen dazu laufen über den Verantwortlichen (Impressum); Super-Admins löschen sie direkt (`canDeleteAccount`).
  */
-export const canRequestData = (role: UserRole) => !isDirectorRole(role) && !isTimerRole(role);
+export const canRequestData = (role: UserRole) => !isServiceRole(role);
 
 /** Ende der Download-Freigabe oder null, wenn nicht freigegeben. */
 export function exportUntil(r: { kind: string; status: string; decided_at: string | null } | null | undefined): Date | null {

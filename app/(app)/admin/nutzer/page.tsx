@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, ButtonLink } from "@/components/ui";
+import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, ButtonLink } from "@/components/ui";
 import { displayName, requireAdmin } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
 import { getDictionary, getLocale } from "@/lib/i18n";
@@ -10,8 +10,8 @@ import { InviteForm } from "../forms";
 
 type Profile = Tables<"profiles">;
 
-export default async function UsersPage() {
-  const [{ supabase, profile: me, user }, t, locale] = await Promise.all([requireAdmin(), getDictionary(), getLocale()]);
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ hinweis?: string }> }) {
+  const [{ supabase, profile: me, user }, t, locale, { hinweis }] = await Promise.all([requireAdmin(), getDictionary(), getLocale(), searchParams]);
   const [{ data: profiles }, { data: invitations }, { data: linkedPlayers }] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: false }),
     supabase.from("invitations").select("id, email, role, created_at").is("accepted_at", null).order("created_at", { ascending: false }),
@@ -98,6 +98,8 @@ export default async function UsersPage() {
           </ButtonLink>
         }
       />
+      {hinweis === "geloescht" ? <Alert tone="success">{t.admin.deleteServiceDone}</Alert> : null}
+      {hinweis === "bereinigung" ? <Alert tone="warning">{t.admin.deleteServiceScrub}</Alert> : null}
 
       {pending.length ? (
         <Card className="rail border-warning/40">

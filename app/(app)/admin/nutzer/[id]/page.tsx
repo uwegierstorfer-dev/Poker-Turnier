@@ -3,11 +3,11 @@ import { Alert, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader } from
 import { displayName, requireAdmin } from "@/lib/auth";
 import { fmt, getDictionary } from "@/lib/i18n";
 import { hasVerifiedTotp } from "@/lib/mfa";
-import { assignableRoles, canManage } from "@/lib/roles";
+import { assignableRoles, canDeleteAccount, canManage } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ConfirmSubmitButton } from "@/components/submit-button";
 import { resetUserMfa } from "../../actions";
-import { EditUserForm } from "../../forms";
+import { DeleteServiceAccountForm, EditUserForm } from "../../forms";
 
 export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, { supabase, profile: me, user }, t] = await Promise.all([params, requireAdmin(), getDictionary()]);
@@ -77,6 +77,14 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
             : t.admin.privacyAckNone}
         </CardBody>
       </Card>
+      {canDeleteAccount(me.role, p.role, isSelf) ? (
+        <Card className="rail">
+          <CardHeader title={t.admin.deleteService} description={t.admin.deleteServiceHint} />
+          <CardBody>
+            <DeleteServiceAccountForm t={t} id={p.id} confirmText={fmt(t.admin.deleteServiceConfirm, { email: p.email, role: t.roles[p.role] })} />
+          </CardBody>
+        </Card>
+      ) : null}
     </div>
   );
 }

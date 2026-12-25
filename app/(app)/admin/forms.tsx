@@ -2,11 +2,11 @@
 
 import { PasswordInput } from "@/components/password-input";
 import { useActionState } from "react";
-import { SubmitButton } from "@/components/submit-button";
+import { ConfirmSubmitButton, SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
 import type { UserRole } from "@/lib/database.types";
 import type { Dictionary } from "@/lib/i18n/types";
-import { inviteUser, updateMailSettings, updateOperator, updateSettings, updateRankingTabs, updateStatsBoxes, updateUser, type FormState } from "./actions";
+import { deleteServiceAccount, inviteUser, updateMailSettings, updateOperator, updateSettings, updateRankingTabs, updateStatsBoxes, updateUser, type FormState } from "./actions";
 
 const initial: FormState = {};
 
@@ -44,6 +44,20 @@ export function InviteForm({ t, roles }: { t: Dictionary; roles: UserRole[] }) {
       <div>
         <SubmitButton pendingText={t.auth.sending}>{t.admin.invite}</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+/** Servicekonto löschen, mit Sicherheitsabfrage. */
+export function DeleteServiceAccountForm({ t, id, confirmText }: { t: Dictionary; id: string; confirmText: string }) {
+  const [state, action] = useActionState(deleteServiceAccount, initial);
+  return (
+    <form action={action} className="flex flex-col items-start gap-4">
+      <Messages state={state} />
+      <input type="hidden" name="id" value={id} />
+      <ConfirmSubmitButton variant="danger" confirmText={confirmText} pendingText={t.common.saving}>
+        {t.admin.deleteService}
+      </ConfirmSubmitButton>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireSuperadmin } from "@/lib/auth";
@@ -9,7 +10,7 @@ import type { AccountStatus, UserRole } from "@/lib/database.types";
 import { fmt, getDictionary, getLocale } from "@/lib/i18n";
 import { SPECIAL_TABS } from "@/lib/special-rounds";
 import { STAT_BOXES } from "@/lib/stats-boxes";
-import { assignableRoles, canApprove, canChangeRole, canManage, statusAfterUnblock } from "@/lib/roles";
+import { assignableRoles, canApprove, canChangeRole, canDeleteAccount, canManage, statusAfterUnblock } from "@/lib/roles";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -282,4 +283,26 @@ export async function resetUserMfa(formData: FormData) {
   }
   await logAudit(ctx.user.id, "user.mfa_reset", "profile", targetId, { factors: data.factors.length });
   revalidatePath(`/admin/nutzer/${targetId}`);
+}
+
+/**
+ * Servicekonto (Spielleiter, Timer) endgültig löschen, nur Super-Admins. Benutzer und Admins stellen einen Löschantrag.
+ * Spieltage und Ergebnisse bleiben, die E-Mail-Adresse verschwindet aus dem Protokoll.
+ */
+export async function deleteServiceAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireSuperadmin();
+  const t = await getDictionary();
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: t.common.error };
+  const db = createAdminClient();
+  const { data: target } = await db.from("profiles").select("id, role, email").eq("id", id.data).maybeSingle();
+  if (!target || !canDeleteAccount(ctx.profile.role, target.role, target.id === ctx.user.id)) return { error: t.common.noAccess };
+  const { error } = await db.auth.admin.deleteUser(target.id);
+  if (error) return { error: t.common.error };
+  // Kein Spieler am Konto (DB-Check), daher nur das Protokoll bereinigen.
+  const { error: scrubError } = await db.rpc("scrub_deleted_account", { p_user: target.id, p_player: null, p_email: target.email });
+  if (scrubError) console.error("Bereinigung nach Löschen eines Servicekontos fehlgeschlagen:", scrubError.message);
+  await logAudit(ctx.user.id, "user.delete_service", "profile", target.id, { role: target.role });
+  revalidatePath("/", "layout");
+  redirect(`/admin/nutzer?hinweis=${scrubError ? "bereinigung" : "geloescht"}`);
 }
